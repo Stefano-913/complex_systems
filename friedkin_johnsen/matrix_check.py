@@ -370,7 +370,7 @@ def has_matrix_zero_row(matrix: np.ndarray, tolerance: float = 1e-10) -> bool:
 
         tolerance : float, optional
             Tolerance for considering a floating-point value as a zero,
-            by default 1e-10.
+            by default 1e-10. Expected to be non-negative.
 
         Returns
         -------
@@ -378,15 +378,19 @@ def has_matrix_zero_row(matrix: np.ndarray, tolerance: float = 1e-10) -> bool:
 
         Raises
         ------
+        TypeError
+            If 'tolerance' isn't of floating-point type.
         ValueError
-            In case the size of the "matrix" parameter isn't compatible with
-            either a matrix or a vector.
+            In case the size of 'matrix' isn't compatible with
+            either a matrix or a vector or if 'tolerance' is lower than 0.
     """
-    if type(tolerance) not in (int, float):
+    if not isinstance(tolerance, (int, float)):
         raise TypeError(f"Tolerance is of {type(tolerance)} type, "
                         "expected a floating-point value")
+
     if tolerance < 0:
-        tolerance = abs(tolerance)
+        raise ValueError("Invalid value of tolerance: '{tol}', "
+                         "expected a non-negative floating-point.")
 
     if matrix.ndim == 1:
         axis = 0

@@ -541,18 +541,6 @@ class TestHasMatrixZeroRow:
                            r"*, incompatible with a matrix or a vector."):
             has_matrix_zero_row(np.array([[[0, 0], [0, 0]], [[1, 2], [3, 4]]]))
 
-    @pytest.mark.parametrize("matrix, tolerance, has_zero_row", [
-        ([1e-11, 0, 0], -1e-10, True),
-        ([1e-11, 0, 0], -1e-12, False),
-        ([1e-11, 0, 0], -1e-11, False),
-    ])
-    def test_negative_tolerance_is_accepted(self,
-                                            matrix,
-                                            tolerance,
-                                            has_zero_row):
-        assert has_matrix_zero_row(np.array(matrix),
-                                   tolerance=tolerance) == has_zero_row
-
     @pytest.mark.parametrize("tolerance_type", [None, [], object(), "str",
                                                 3+4j, (), {}])
     def test_raises_if_param_not_float(self, tolerance_type):
@@ -560,6 +548,13 @@ class TestHasMatrixZeroRow:
             has_matrix_zero_row(matrix=np.array([0, 0]),
                                 tolerance=tolerance_type)
 
+    @pytest.mark.parametrize("negative_value", [-10, -1, -0.001])
+    def test_raise_if_tolerance_negative(self, negative_value):
+
+        with pytest.raises(ValueError,
+                           match="Invalid value of tolerance"):
+            has_matrix_zero_row(matrix=np.array([0, 0]),
+                                tolerance=negative_value)
 
 if __name__ == "__main__":
     sys.exit(pytest.main(["-v",
