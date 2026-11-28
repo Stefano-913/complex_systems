@@ -1,24 +1,3 @@
-import json
-from pathlib import Path
-
-from scipy.sparse import csr_array, dia_array, issparse
-import numpy as np
-
-from .build_rng_matrices import (build_adjacency_matrix,
-                                 build_prejudice_matrix,
-                                 build_susceptibility_matrix)
-
-from .load_matrices_from_files import load_matrix_from_file
-
-from .matrix_check import (matrices_are_compatible,
-                           get_number_of_users,
-                           has_matrix_zero_row)
-
-from .matrix_utils import (make_adjacency_matrix_stochastic,
-                           normalize_prejudice_matrix,
-                           normalize_susceptibility_diagonal)
-
-
 """ Functions to get the matrices of the Friedkin-Johnsen model (adjacency,
     prejudice and susceptibility) from a JSON configuration file.
 
@@ -55,6 +34,26 @@ from .matrix_utils import (make_adjacency_matrix_stochastic,
         Converts a matrix to the type assigned to its name (csr_array,
         np.ndarray or dia_array).
 """
+
+import json
+from pathlib import Path
+
+from scipy.sparse import csr_array, dia_array, issparse
+import numpy as np
+
+from .build_rng_matrices import (build_adjacency_matrix,
+                                 build_prejudice_matrix,
+                                 build_susceptibility_matrix)
+
+from .load_matrices_from_files import load_matrix_from_file
+
+from .matrix_check import (matrices_are_compatible,
+                           get_number_of_users,
+                           has_matrix_zero_row)
+
+from .matrix_utils import (make_adjacency_matrix_stochastic,
+                           normalize_prejudice_matrix,
+                           normalize_susceptibility_diagonal)
 
 
 def load_matrices(matrix_names: list,
