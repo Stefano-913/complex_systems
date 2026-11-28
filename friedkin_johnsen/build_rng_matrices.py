@@ -1,7 +1,30 @@
+""" Builds randomly generated matrices for a Friedkin-Johnsen opinion
+    dynamics model.
+
+    This module can generate an adjacency matrix, a susceptibility matrix
+    and a prejudice matrix (all with indipendent seeding).
+
+    Functions
+    ----------------
+    build_adjacency_matrix
+        Builds a connected Watts-Strogatz small-world graph with directed
+        weighted edges. The resulting matrix is also sparse and row-stochastic.
+
+    build_prejudice_matrix
+        Dense (nodes, no_of_topics) array of the users' initial opinions,
+        drawn from a normal distribution and clipped to [0, 1].
+
+    build_susceptibility_matrix
+        Sparse diagonal matrix of the users' susceptibility to their
+        neighbours, drawn from a normal distribution and clipped to [0, 1].
+"""
+
+import warnings
+
 import networkx as nx
 import numpy as np
 from scipy.sparse import diags_array
-import warnings
+
 from .error_messages import item_summary_for_error
 
 
@@ -75,7 +98,7 @@ def check_adjacency_input(nodes,
     if weights_variability < 0:
         warnings.warn("Invalid value for variability of edge weight: "
                       f"{weights_variability}. "
-                      "During process, the value will be assumed to be 0.",
+                      "During process, the value will be assumed to be 0.01.",
                       UserWarning)
 
     if type(min_edge_weight) not in (int, float):
@@ -141,7 +164,7 @@ def build_adjacency_matrix(nodes: int = 1000,
             Mean degree of each node (or `k` in the Watts-Strogatz notation).
             It's required to be an integer equal or greater than 2 and it's
             important to also node that the actual value used in the
-            algorithm is k//2 (so, k=4 yields the same result as k=5 ).
+            algorithm is k//2 (so, k=4 yields the same result as k=5).
 
         prob_rewire_edge : float, default=0.1
             Probability of rewiring each edge, its value required to be
@@ -153,13 +176,16 @@ def build_adjacency_matrix(nodes: int = 1000,
             Low values produce near-uniform weights while high values produce
             more extreme, unevenly distributed weights.
             A minimum value of 0.001 is enforced regardless of input to
-            guarantee connectivity, but the suggested range is
-            roughly (0.01, 5).
+            avoid division by zero, as well as a maximum value of 100;
+            but the suggested range is roughly (0.01, 5).
 
         min_edge_weight : float, default=0.01
             Minimum possible weight for an edge. If the minimum edge weight
-            is set equal or higher than the degree of a node, all its edges
-            will have the same value 1/degree due to normalization constraints.
+            is set equal or higher than the inverse of the degree of a node,
+            all its edges will have the same value 1/degree due to
+            normalization constraints.
+            Any value is clamped to a minimum of 0.001 to avoid division
+            by zero.
 
         tries : int, default=100
             Number of attempts to generate a connected graph before
@@ -194,11 +220,24 @@ def build_adjacency_matrix(nodes: int = 1000,
             If a connected graph could not be generated within `tries`
             attempts.
 
+        Warns
+        -----
+        UserWarning
+            - `weights_variability` is negative, the value will be
+              clipped to 0.01;
+            - `min_edge_weight` is negative, the value will be replaced by
+              the lowest possible one (0.001);
+            - `min_edge_weight` is equal or higher than 0.5, since all
+              nodes will have edges with uniform weight;
+            - `min_edge_weight` is equal or higher than
+              1/`mean_node_degree`, then a significant portion of the nodes
+              might have edges with uniform weight.
+
         Notes
         -----
         Modifying the weights, one can functionally isolate users if formally
         present edges are set to have weight close to zero. To prevent this,
-        a minimum edge value is etablished; conscious of the fact that in cases 
+        a minimum edge value is etablished; conscious of the fact that in cases
         of very high degree (or very high minimum) this de-facto nullifies the
         Dirichlet distribution and for a significant portion of the nodes
         can default to a uniform weight distribution of 1/degree in the edges.
@@ -384,8 +423,8 @@ def build_susceptibility_matrix(nodes: int = 1000,
                                 mean_susceptibility: float = 0.5,
                                 std_susceptibility: float = 0.25,
                                 seed: int | None = None):
-    """ Build a sparse matrix representing susceptibility values in a
-        Friedkin-Johnsen model (with custom number of topics).
+    """ Build a sparse diagonal matrix representing susceptibility values in a
+        Friedkin-Johnsen model.
 
         The susceptibility values are drawn from a normal distribution and
         clipped to [0, 1].
