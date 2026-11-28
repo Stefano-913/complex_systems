@@ -1,4 +1,21 @@
+""" Helpers to succintly represent objects in error messages.
+
+    This module provides a way to keep an object's representation short and
+    readable in error messages, even when working with large objects.
+
+    Functions
+    ---------
+    truncate_item_for_error
+        Truncates the string representation of an item, omitting its central
+        part when it exceeds a maximum number of characters.
+
+    item_summary_for_error
+        Summarizes an item and with its truncated form, type and name
+        (optional).
+"""
+
 import typing
+
 import numpy as np
 
 
@@ -8,9 +25,9 @@ def truncate_item_for_error(item: typing.Any = "",
         messages.
 
         If the string representation of the item contains more characters than
-        the "max_length" argument dictates, its central part is omitted to
+        the 'max_length' argument dictates, its central part is omitted to
         avoid unwieldy output on the terminal.
-        "max length" can range between 5 and the item's actual character size.
+        'max length' can range between 5 and the item's actual character size.
 
         Parameters
         ----------
@@ -18,10 +35,10 @@ def truncate_item_for_error(item: typing.Any = "",
             Object that will have its string representation limited
             in characters.
 
-        max_length : int, optional
+        max_length : int, default=70
             Maximum lenght of the string representation.
             Its value is clamped between 5 and the item's actual
-            character size, default value is chosen to be 70.
+            character size.
 
         Returns
         -------
@@ -32,7 +49,9 @@ def truncate_item_for_error(item: typing.Any = "",
         Raises
         ------
         TypeError
-            If the "max_length" argument is not an integer.
+            If the 'max_length' argument is not an integer.
+        ValueError
+            If 'max_length' is either infinite or nan.
 
         Note
         ----
@@ -46,8 +65,8 @@ def truncate_item_for_error(item: typing.Any = "",
 
     if not isinstance(max_length, (int)):
 
-        if isinstance(max_length, (float | complex)) and \
-                not np.isfinite(max_length):
+        if (isinstance(max_length, (float | complex)) and
+                not np.isfinite(max_length)):
             raise ValueError("max_length must be a finite value, "
                              "not infinite or nan.")
 
@@ -76,7 +95,7 @@ def item_summary_for_error(item: typing.Any, item_name: str = "") -> str:
         item : any
             Object that will have its string representation summarized.
 
-        item_name : str, optional
+        item_name : str, default=""
             Name of the item to be included in the summary, default is
             an empty string.
 
