@@ -1,7 +1,36 @@
+""" Tools to inspect the properties of matrices of a Friedkin-Johnsen
+    continuous opinion model.
+
+    Most functions expect 2D of type either "np.ndarray" or "sp.sparray",
+    except 'matrices_are_compatible' which only accepts np.ndarrays.
+
+    Functions
+    ---------
+    matrix_is_2D
+        Checks that a matrix is 2D.
+    is_square_matrix
+        Checks that a matrix has shape (n,n).
+    get_number_of_users
+        Returns the number of users (rows) implied by a matrix.
+    is_matrix_diag
+        Checks that a matrix is diagonal.
+    highest_eigenvalues
+        Computes the N highest eigenvalues in magnitude, using either a dense
+        or a sparse solver.
+    matrices_are_compatible
+        Checks that adjacency, prejudice and susceptibility matrices are compatible
+        enough to be in the same model.
+    has_matrix_zero_row
+        Checks whether a matrix or vector has any row made exclusively of
+        "zeros".
+"""
+
+from functools import wraps
+
 import numpy as np
 from scipy.sparse import sparray, issparse, linalg, diags
 from itertools import combinations
-from functools import wraps
+
 from .error_messages import truncate_item_for_error
 
 
@@ -173,7 +202,8 @@ def highest_eigenvalues(matrix: np.ndarray | sparray,
 
         The dense solver is used in the following cases:
         - if the matrix has a number of users lower than 'dense_limit' or
-        - if the number of requested eigenvalues 'no:eigens' is = matrix size.
+        - if the number of requested eigenvalues 'no_eigens' is higher than
+          (matrix size - 1).
         For matrices with a higher number of users, when applicable, the sparse
         notation is favoured.
 
@@ -187,7 +217,7 @@ def highest_eigenvalues(matrix: np.ndarray | sparray,
 
         no_eigens : int, default = None
             Number of eigenvalues to compute, required to be positive
-            and lower than the number of users.
+            and lower or equal to the number of users.
             If left as None, the entirety of the eigenvalues will be
             computed.
 
@@ -204,11 +234,11 @@ def highest_eigenvalues(matrix: np.ndarray | sparray,
         ------
         TypeError
             If the input matrix isn't of np.ndarray or sp.sparray type;
-            if no_eigs is lower than zero or above the matrix dimension
-            or if dense_limit is lower than zero.
+            if either no_eigs or dense_limit aren't int type.
         ValueError
-            If the given matrix isn't 2D, if either no_eigs or dense_limit
-            aren't int type.
+            If the given matrix isn't 2D, if no_eigs is lower than zero
+            or above the matrix dimension or if dense_limit is lower
+            than zero.
         LinAlgError
             If the algorithm for the dense format doesn't converge.
         ArpackNoConvergence
