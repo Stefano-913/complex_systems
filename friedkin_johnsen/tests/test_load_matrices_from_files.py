@@ -250,6 +250,11 @@ class TestMatrixFromCSV:
         assert np.allclose(load_matrix_from_csv(matrix_to_csv),
                            expected_result)
 
+    @pytest.mark.parametrize("matrix", ["[[1, 2], [3, 4]]"])
+    def test_raise_if_string_list(self, matrix_to_csv):
+        with pytest.raises(ValueError, match="Error in the loading of"):
+            load_matrix_from_csv(matrix_to_csv)
+
     def test_missing_csv_file(self, tmp_path):
 
         with pytest.raises(FileNotFoundError,

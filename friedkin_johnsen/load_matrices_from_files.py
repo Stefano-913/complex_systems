@@ -40,9 +40,8 @@ def load_matrix_from_csv(file_path: str) -> np.ndarray:
         conversion, must not contain complex numbers as well as NaN or
         infinite values.
 
-        String version of lists are also accepted as long as they do not need
-        to be evaluated and contain purely numeric values (e.g. sqrt(5) is
-        not accepted).
+        Values are required to be numeric and are accepted as long as they do
+        not need to be evaluated (e.g. sqrt(5) is not).
 
         Parameters
         ----------
