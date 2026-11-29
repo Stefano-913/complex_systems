@@ -1,6 +1,19 @@
+""" Conversion of inputs to floating-point Numpy arrays.
+
+    Functions to convert array-like objects (or their strings representations)
+    to floating-point Numpy ndarrays. The inputs containing complex numbers,
+    NaNs or infinite values will not be converted and raise instead.
+
+    Functions
+    ---------
+    to_array : Convert input to a floating-point ndarray.
+    to_2D_matrix : Convert input to a floating-point 2D matrix.
+"""
+
+import ast
+
 import numpy as np
 import numpy.typing as npt
-import ast
 
 from .error_messages import item_summary_for_error
 
@@ -24,7 +37,7 @@ def to_array(array: str | npt.ArrayLike,
 
         array_error_name : str, optional
             Name of the array to be used in error messages, by default an empty
-             string.
+            string.
 
         Returns
         -------
@@ -102,10 +115,14 @@ def to_2D_matrix(mtx: str | npt.ArrayLike,
             Array-like object (or string representing one) to be interpreted
             as a matrix. Must have a dimensionality of either one or two.
 
+        array_error_name : str, optional
+            Name of the array to be used in error messages, by default an empty
+            string.
+
         Returns
         -------
         np.ndarray
-            Returns a floating-point Numpy ndarray.
+            Returns a floating-point Numpy ndarray with 2 dimensions.
 
         Raises
         ------
@@ -113,8 +130,11 @@ def to_2D_matrix(mtx: str | npt.ArrayLike,
             If the input cannot be converted to a floating-point ndarray
             or contains complex numbers.
         ValueError
-            If the input object has dimensionality higher than 2 or
-            if contains NaN or infinite values.
+            If the input object has dimensionality higher than 2;
+            if contains NaN or infinite values or if the string contains
+            an invalid expression.
+        SyntaxError
+            If the input is entered by a string with a syntax error.
 
         See Also
         --------
@@ -128,7 +148,7 @@ def to_2D_matrix(mtx: str | npt.ArrayLike,
 
     elif mtx.ndim != 2:
         raise ValueError(f"In {item_summary_for_error(mtx, array_error_name)} "
-                         f"expected a matrix of dimension equal or lower than two, "
-                         f"got ndim={mtx.ndim}.")
+                         f"expected a matrix of dimension equal or lower than "
+                         f"two, got ndim={mtx.ndim}.")
 
     return mtx
