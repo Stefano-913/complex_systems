@@ -255,6 +255,11 @@ class TestMatrixFromCSV:
         with pytest.raises(ValueError, match="Error in the loading of"):
             load_matrix_from_csv(matrix_to_csv)
 
+    @pytest.mark.parametrize("matrix", ["np.pi", "sqrt(5)"])
+    def test_raise_if_numeric_expression(self, matrix_to_csv):
+        with pytest.raises(ValueError, match="Error in the loading of"):
+            load_matrix_from_csv(matrix_to_csv)
+
     def test_missing_csv_file(self, tmp_path):
 
         with pytest.raises(FileNotFoundError,
@@ -501,6 +506,11 @@ class TestMatrixFromJSON:
         with pytest.raises(TypeError,
                            match=r".*cannot be converted to floating-point.*"):
             load_matrix_from_json(fn)
+
+    @pytest.mark.parametrize("matrix", ["np.pi", "sqrt(5)"])
+    def test_raise_if_numeric_expression(self, matrix_to_csv):
+        with pytest.raises(ValueError, match="Error in the loading of"):
+            load_matrix_from_json(matrix_to_csv)
 
     @pytest.mark.parametrize("matrix", [
         [[1, 2], [3, 4], [5, np.inf]],

@@ -75,8 +75,8 @@ def load_matrix_from_json(file_path: str) -> np.ndarray:
         data is expected to be under the "matrix" key.
 
         The matrix provided in the file must be compatible with np.array()
-        conversion, must not contain complex numbers as well as NaN or
-        infinite values.
+        conversion, must not contain complex numbers or numeric expressions,
+        as well as NaN or infinite values.
 
         If the data is provided as a dictionary (and in that circumstance
         only), the data can also be provided as a string version
