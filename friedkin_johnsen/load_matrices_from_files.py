@@ -1,13 +1,42 @@
-import json
+""" Functions to load a matrix from a file and convert it to a 2D Numpy ndarray.
+
+    The file's path gets validated first (existence, non-empty) and then its
+    content is converted to the 2D Numpy ndarray.
+    The supported file extensions are .csv and .json.
+
+    Functions
+    ---------
+    load_matrix_from_csv
+        Loads a matrix from a .csv file.
+    load_matrix_from_json
+        Loads a matrix from a .json file.
+    load_matrix_from_file
+        Loads a matrix from a file, choosing the loader by its extension.
+"""
+
 import os
-from pathlib import Path
-import numpy as np
+import json
 from functools import wraps
+from pathlib import Path
+
+import numpy as np
 
 from .matrix_conversion import to_2D_matrix
 
 
 def file_loading(func):
+    """ Decorator that adds file checks to a file loader and converts its
+        output to a 2D Numpy ndarray.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the file doesn't exist.
+        ValueError
+            If the file is empty; if `func` fails to load the content
+            (ValueError or KeyError); or if the content can't be converted
+            to a non-empty 2D matrix.
+    """
     @wraps(func)
     def wrapper(file_name: str, relative_path: str = Path.cwd()) -> np.ndarray:
         file_path = os.path.join(relative_path, file_name)
@@ -45,20 +74,24 @@ def load_matrix_from_csv(file_path: str) -> np.ndarray:
 
         Parameters
         ----------
-        file_path : str
-            Path of the .csv file from which to import the matrix.
+        file_name : str
+            Name of the .csv file from which to import the matrix.
+
+        relative_path : str, default=Path.cwd()
+            Directory containing the file
 
         Returns
         -------
         np.ndarray
+            2D matrix with the content of the file
 
         Raises
         ------
         FileNotFoundError
-            If the file isn't in the inserted path or if its extension
-            isn't correct.
+            If the file isn't in the inserted path.
         ValueError
-            If the conversion to np.ndarray failed.
+            If the file is empty; if the conversion to np.ndarray failed;
+            or the resulting matrix is empty.
     """
     return np.loadtxt(file_path, delimiter=",", dtype=float)
 
@@ -84,24 +117,28 @@ def load_matrix_from_json(file_path: str) -> np.ndarray:
 
         Parameters
         ----------
-        file_path : str
-            Path of the .json file from which to import the matrix.
+        file_name : str
+            Name of the .json file from which to import the matrix
+
+        relative_path : str, default=Path.cwd()
+            Directory containing the file
 
         Returns
         -------
         np.ndarray
+            2D matrix with the content of the file.
 
         Raises
         ------
         FileNotFoundError
-            If the file doesn't exist, is in the wrong inserted path or if its
-            extension isn't correct.
+            If the file doesn't exist in the given path.
         ValueError
             If the conversion to np.ndarray failed, due to either defective
-            content (the accepted formats are list or dictionary).
-        KeyError
-            In case the data is provided as a dictionary, if there is no
+            content (the accepted formats are numeric, list or dictionary);
+            or, in case the data is provided as a dictionary, if there is no
             "matrix" key.
+            Can also raise in case of either empty resulting matrix or
+            empty file.
     """
     with open(file_path) as f:
         data = json.load(f)
@@ -122,24 +159,30 @@ def load_matrix_from_json(file_path: str) -> np.ndarray:
 
 def load_matrix_from_file(file_name: str,
                           relative_path: str = Path.cwd()) -> np.ndarray:
-
-    """ Parameters
+    """ Loads a matrix from either a .json or a .csv file and converts it
+        to a 2D Numpy ndarray.
+    
+        Parameters
         ----------
-        file_path : str
-            Path of the file from which to import the matrix
-            (supported formats are .csv and .json).
+        file_name : str
+            Name of the file from which to import the matrix
+            (supported formats are .csv and .json)
+
+        relative_path : str, default=Path.cwd()
+            Directory containing the file
 
         Returns
         -------
         np.ndarray
+            2D matrix with the contents of the file
 
         Raises
         ------
         FileNotFoundError
-            If the file isn't in the inserted path or if its extension isn't
-            correct.
+            If the file isn't in the inserted path.
         ValueError
-            If the conversion to np.ndarray failed, due to either defective
+            If the file has an unsupported extension or is empty;
+            or if the conversion to np.ndarray failed, due to either defective
             data or a wrong corresponding key in the .json format
             (key must be "matrix").
     """
