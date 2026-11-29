@@ -492,10 +492,10 @@ class TestHasMatrixZeroRow:
     @pytest.mark.parametrize("matrix , tolerance ,has_zero_row", [
         ([[1e-11, 0], [1, 1]], 1e-10, True),
         ([[1e-11, 0], [1, 1]], 1e-12, False),
-        ([[1e-11, 0], [1, 1]], 1e-11, False),
+        ([[1e-11, 0], [1, 1]], 1e-11, True),
 
-        ([[1e-2, 0], [1, 1]], 1e-2, False),
-        ([[-1e-2, 0], [1, 1]], 1e-2, False),
+        ([[1e-2, 0], [1, 1]], 1e-2, True),
+        ([[-1e-2, 0], [1, 1]], 1e-2, True),
         ([[-1e-2, 0], [1, 1]], 1e-3, False),
         ([[-1e-2, 0], [1, 1]], 1e-1, True)
     ])
@@ -506,9 +506,9 @@ class TestHasMatrixZeroRow:
     @pytest.mark.parametrize("vector , tolerance , has_zero_row", [
         ([[1e-11], [1], [1]], 1e-10, True),
         ([[1e-11], [1], [1]], 1e-12, False),
-        ([[1e-11], [1], [1]], 1e-11, False),
+        ([[1e-11], [1], [1]], 1e-11, True),
 
-        ([[-1e-2], [-1e-2], [1e-2]], 1e-2, False),
+        ([[-1e-2], [-1e-2], [1e-2]], 1e-2, True),
         ([[-1e-2], [1e-2], [-1e-2]], 1e-3, False),
         ([[-1e-2], [-1e-2], [-1e-2]], 1e-1, True)
     ])
@@ -522,14 +522,26 @@ class TestHasMatrixZeroRow:
     @pytest.mark.parametrize("vector , tolerance , has_zero_row", [
         ([1e-11, 0, 0], 1e-10, True),
         ([1e-11, 0, 0], 1e-12, False),
-        ([1e-11, 0, 0], 1e-11, False),
+        ([1e-11, 0, 0], 1e-11, True),
 
-        ([1e-2, 0, 0], 1e-2, False),
-        ([-1e-2, 1e-2, -1e-2], 1e-2, False),
+        ([1e-2, 0, 0], 1e-2, True),
+        ([-1e-2, 1e-2, -1e-2], 1e-2, True),
         ([-1e-2, -1e-2, 1e-2], 1e-3, False),
         ([-1e-2, 0, 0], 1e-1, True)
     ])
     def test_with_tolerance_row_vector(self, vector, tolerance, has_zero_row):
+        assert has_matrix_zero_row(np.array(vector),
+                                   tolerance=tolerance) == has_zero_row
+
+    @pytest.mark.parametrize("vector , tolerance , has_zero_row", [
+        ([1e-11, 0, 0], 0, False),
+        ([0, 0, 0], 0, True)
+    ])
+    def test_with_zero_tolerance(self, vector, tolerance, has_zero_row):
+        # GIVEN: zero tolerance as
+        # WHEN: has_matrix_zero_row is called
+        # THEN: the vector's digits need to be precisely '0'
+
         assert has_matrix_zero_row(np.array(vector),
                                    tolerance=tolerance) == has_zero_row
 

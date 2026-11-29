@@ -387,9 +387,8 @@ def has_matrix_zero_row(matrix: np.ndarray, tolerance: float = 1e-10) -> bool:
     if not isinstance(tolerance, (int, float)):
         raise TypeError(f"Tolerance is of {type(tolerance)} type, "
                         "expected a floating-point value")
-
     if tolerance < 0:
-        raise ValueError("Invalid value of tolerance: '{tol}', "
+        raise ValueError(f"Invalid value of tolerance: '{tolerance}', "
                          "expected a non-negative floating-point.")
 
     if matrix.ndim == 1:
@@ -401,4 +400,4 @@ def has_matrix_zero_row(matrix: np.ndarray, tolerance: float = 1e-10) -> bool:
                          f"shape {matrix.shape}, incompatible with a matrix "
                          "or a vector.")
 
-    return ((abs(matrix) < tolerance).all(axis=axis)).any()
+    return ((abs(matrix) <= tolerance).all(axis=axis)).any()
