@@ -1,5 +1,25 @@
-import numpy as np
+""" Normalization routines for the matrices defining the model.
+
+    All functions operate in place on floating-point NumPy matrices and
+    return None.
+
+    Functions
+    ---------
+    make_adjacency_matrix_stochastic
+        Normalizes the rows of an adjacency matrix so that each sums to one.
+
+    normalize_prejudice_matrix
+        Rescales the entries of a prejudice matrix to the [0, 1] interval.
+
+    normalize_susceptibility_diagonal
+        Rescales the diagonal of a susceptibility matrix to [0, 1] if any
+        of its entries lie outside of it.
+"""
+
 import warnings
+
+import numpy as np
+
 from .matrix_check import (validate_2d_matrix,
                            get_number_of_users,
                            has_matrix_zero_row,
@@ -51,7 +71,7 @@ def make_adjacency_matrix_stochastic(
 
     if not is_square_matrix(matrix):
         raise ValueError("Expected square matrix, the size "
-                         f"of the provided matrix is {matrix.size} instead.")
+                         f"of the provided matrix is {matrix.shape} instead.")
 
     if has_matrix_zero_row(matrix):
         raise ValueError("Adjacency matrix is impossible to render "
@@ -144,7 +164,7 @@ def normalize_susceptibility_diagonal(
             If the input matrix isn't of np.ndarray type.
         ValueError
             - If the given matrix isn't 2D;
-            - If the given matrix isn't diagonal;
+            - If the given matrix isn't square and diagonal;
             - If the dtype of the matrix values isn't floating point.
 
         Warns
@@ -161,7 +181,7 @@ def normalize_susceptibility_diagonal(
 
     if not is_square_matrix(matrix):
         raise ValueError("Expected square matrix, the size "
-                         f"of the provided matrix is {matrix.size} instead.")
+                         f"of the provided matrix is {matrix.shape} instead.")
 
     if not is_matrix_diag(matrix):
         raise ValueError("Expected a diagonal matrix.")
