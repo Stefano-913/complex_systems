@@ -1,5 +1,21 @@
+""" Write results of simulation to separate file.
+
+    The following function is thought as the main output after
+    a run of simulations ended.
+
+    Functions
+    ---------
+    write_output_file
+        Writes the results of the simulations as a nested dictionary in
+        a JSON file.
+        If possible, it avoids overwriting previously existing
+        files and can create directories to host the results.
+"""
+
 import json
 from pathlib import Path
+
+import numpy as np
 
 
 def output_file_name(output_path: Path,
@@ -52,7 +68,10 @@ def output_file_name(output_path: Path,
     return path
 
 
-def write_output_file(output_path, sim_results):
+def write_output_file(
+        output_path: Path,
+        sim_results: list[dict[int, np.ndarray]]
+        ) -> Path:
     """ Write simulation results to a JSON file.
 
         In case of repeated file creation with the same name, to avoid
@@ -83,6 +102,13 @@ def write_output_file(output_path, sim_results):
         FileExistsError
             If every version of <stem>_<i>.<suffix> up to i=999
             already exist.
+
+        Notes
+        -----
+        It's worth noting that the way opinion states are written in
+        the file differs according to their shape:
+        - (no_users, no_opinions) -> list of lists, unchanged
+        - (no_users, 1) -> a single flattened list
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
