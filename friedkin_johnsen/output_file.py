@@ -34,7 +34,8 @@ def output_file_name(output_path: Path,
             Desired path of the output file.
 
         max_file_index : int, default=999
-            Highest index reachable before error.
+            Highest index reachable before error, expected to be a
+            positive integer.
 
         Returns
         -------
@@ -47,7 +48,14 @@ def output_file_name(output_path: Path,
         FileExistsError
             If every version of <stem>_<i>.<suffix> up to i=999
             already exist.
+        ValueError
+            If 'max_file_index' isn't a positive integer.
     """
+    if not isinstance(max_file_index, int) or not max_file_index>0:
+        raise ValueError("Maximum indexing of files to avoid overwritting "
+                         "should be a positive integer, given value being: "
+                         f"{max_file_index}.")
+
     path = output_path
 
     i = 0
@@ -70,13 +78,15 @@ def output_file_name(output_path: Path,
 
 def write_output_file(
         output_path: Path,
-        sim_results: list[dict[int, np.ndarray]]
+        sim_results: list[dict[int, np.ndarray]],
+        max_file_index: int = 999
         ) -> Path:
     """ Write simulation results to a JSON file.
 
         In case of repeated file creation with the same name, to avoid
         overwriting previous results, the file name gets changed to
-        <stem>_<i>.<suffix>, with "i" first index available up to 999.
+        <stem>_<i>.<suffix>, with "i" first index available up to a
+        set maximum ('max_index').
         (e.g. "name.json" -> "name_1.json" -> "name_2.json").
 
         If needed, the parent directory of output_path is created.
@@ -91,6 +101,11 @@ def write_output_file(
             Each simulation gives a dictionary that links the
             step to its opinion state, an np.ndarray of shape
             (no_users, no_opinions).
+        
+        max_file_index : int
+            Maximum possible index used to discern files that would
+            otherwise overwrite each other, expected to be a positive
+            integer.
 
         Returns
         -------
@@ -100,8 +115,10 @@ def write_output_file(
         Raises
         ------
         FileExistsError
-            If every version of <stem>_<i>.<suffix> up to i=999
+            If every version of <stem>_<i>.<suffix> up to i='max_index'
             already exist.
+        ValueError
+            If 'max_file_index' isn't a positive integer.
 
         Notes
         -----
@@ -113,7 +130,7 @@ def write_output_file(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     output_file = output_file_name(output_path=output_path,
-                                   max_file_index=999)
+                                   max_file_index=max_file_index)
 
     simulations = {}
     for sim_index, simulation in enumerate(sim_results):

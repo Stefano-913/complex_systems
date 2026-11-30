@@ -10,7 +10,7 @@ class TestOutputFileName():
 
     def test_existing_file_is_not_overwritten(self, tmp_path):
         # GIVEN: a simulation already written in a file
-        # WHEN: write_output_file is called on that same
+        # WHEN: output_file_name is called on that same
         #       file
         # THEN: the file name changes slightly not to
         #       overwrite it
@@ -26,7 +26,7 @@ class TestOutputFileName():
 
     def test_takes_first_available_name(self, tmp_path):
         # GIVEN: a pletora of files in the form or <file_name>_<i>.json
-        # WHEN: write_output_file is called on <file_name>
+        # WHEN: output_file_name is called on <file_name>
         # THEN: then file <file_name>_<i+1> is created
 
         (tmp_path / "output.json").write_text("file_content")
@@ -35,37 +35,53 @@ class TestOutputFileName():
         result = output_file_name(tmp_path / "output.json")
         assert result == tmp_path / "output_2.json"
 
-    def test_file_index_up_to_999(self, tmp_path):
+    @pytest.mark.parametrize("max_index", [10, 100, 1000])
+    def test_file_index_up_to_max_index(self, tmp_path, max_index):
         # GIVEN: a pletora of files in the form or <file_name>_<i>.json
-        #       for <i> up to 998
-        # WHEN: write_output_file is called on <file_name>
-        # THEN: <file_name>_999 is created
+        #       for <i> up to 'max_index'-1
+        # WHEN: output_file_name is called on <file_name>
+        # THEN: <file_name>_<max_index> is created
 
         (tmp_path / "output.json").write_text("file_content")
-        for i in range(1, 999):
+        for i in range(1, max_index):
             (tmp_path / f"output_{i}.json").write_text("file_content")
 
-        result = output_file_name(tmp_path / "output.json")
-        assert result == tmp_path / "output_999.json"
+        result = output_file_name(tmp_path / "output.json",
+                                  max_file_index=max_index)
 
-    def test_raises_after_999_index(self, tmp_path):
+        assert result == tmp_path / f"output_{max_index}.json"
+
+    @pytest.mark.parametrize("max_index", [10, 100, 1000])
+    def test_raises_after_max_index(self, tmp_path, max_index):
         # GIVEN: a pletora of files in the form or <file_name>_<i>.json
-        #       for <i> up to 999
-        # WHEN: write_output_file is called on <file_name>
+        #       for <i> up to 'max_index'
+        # WHEN: output_file_name is called on <file_name>
         # THEN: raises error
 
         (tmp_path / "output.json").write_text("file_content")
-        for i in range(1, 1000):
+        for i in range(1, max_index+1):
             (tmp_path / f"output_{i}.json").write_text("file_content")
 
         with pytest.raises(FileExistsError):
-            output_file_name(tmp_path / "output.json")
+            output_file_name(tmp_path / "output.json",
+                             max_file_index=max_index)
+
+    @pytest.mark.parametrize("wrong_index",
+                             [1., -1, [1], bool, {}, np.pi])
+    def test_raises_if_wrong_max_index(self, tmp_path, wrong_index):
+        # GIVEN: a 'max_index' argument either non-int or non-positive
+        # WHEN: output_file_name is given that as argument
+        # THEN: raises error
+
+        with pytest.raises(ValueError, match="should be a positive integer"):
+            output_file_name(tmp_path / "output.json",
+                             max_file_index=wrong_index)
 
 
 class TestWriteOutputFile():
     def test_creates_parent_directory(self, tmp_path):
         output_path = tmp_path / "new_dir" / "output.json"
-        write_output_file(output_path, [{"0":np.array([0, 1])}])
+        write_output_file(output_path, [{"0": np.array([0, 1])}])
 
         assert output_path.parent.is_dir()
 
