@@ -1,5 +1,26 @@
+""" Friedkin-Johnsen continuous opinion model.
+
+    This module implements the Friedkin-Johnsen model of opinion dynamics,
+    where the opinion of each user is calculated as a combination of the
+    weighted average of the opinions of its neighbours and their own prejudice.
+
+    Classes
+    -------
+    FJModel
+        Friedkin-Johnsen model ( X(k+1) = ΛW X(k) + (I - Λ)u ), with methods
+        to check for convergence, asymptotic stability and consensus as well
+        as compute the limit solution, the P-dependent users and the
+        convergence rate.
+
+    See Also
+    --------
+    OpinionModel : base class for opinion models.
+    DeGrootModel : Special case of the FJ model with Λ = I (no prejudice).
+"""
+
 import numpy as np
 from scipy.sparse import csr_array, dia_array, eye_array, linalg
+
 from .base_model import OpinionModel
 from .de_groot import DeGrootModel
 from ..matrix_check import highest_eigenvalues

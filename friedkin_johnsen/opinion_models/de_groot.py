@@ -1,7 +1,26 @@
-from .base_model import OpinionModel
+""" De Groot continuous opinion model.
+
+    This module implements the De Groot model of opinion dynamics, where
+    the opinion of each user is calculated as a weighted average of the
+    opinions of its neighbours.
+
+    Classes
+    -------
+    DeGrootModel
+        Opinion model ( X(k+1) = W X(k) ) with methods to check for
+        convergence and consensus, as well as compute the limit solution and
+        the convergence rate.
+
+    See Also
+    --------
+    OpinionModel : base class for opinion models.
+"""
+
 import numpy as np
-from scipy.sparse import csr_array
 import scipy as sp
+from scipy.sparse import csr_array
+
+from .base_model import OpinionModel
 
 
 class DeGrootModel(OpinionModel):

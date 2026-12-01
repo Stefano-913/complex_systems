@@ -1,6 +1,22 @@
+""" Abstract base class for opinion dynamics models.
+
+    The module provides 'OpinionModel', an abstract class for opinion
+    models based on an adjacency and a prejudice matrix, respectively the
+    network interactions of the users and their starting opinions.
+    The subclasses are expected to define of the evolution rule,
+    the limit solution, the convergence test and the convergence rate.
+
+    Classes
+    -------
+    OpinionModel
+        Abstract base class for opinion models.
+"""
+
+from abc import ABC, abstractmethod
+
 import numpy as np
 from scipy.sparse import csr_array
-from abc import ABC, abstractmethod
+
 from ..matrix_check import highest_eigenvalues, get_number_of_users
 
 
@@ -164,12 +180,15 @@ class OpinionModel(ABC):
             evolution of the model : dict[int, np.ndarray]
                 A dictionary of the snapshots of the system taken at
                 various values of the parameter k.
+                The snapshots are constituted of np.ndarrays of
+                shape (no_users, no_topics).
                 The first (k=0) and last k values are always included.
 
             Raises
             ------
             TypeError
-                If steps, snapshot_freq or tolerance aren't of the correct type:
+                If steps, snapshot_freq or tolerance aren't of the
+                correct type:
                 - steps: integer;
                 - snapshot_freq: either integer or None;
                 - tolerance: floating-point.
