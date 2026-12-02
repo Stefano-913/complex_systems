@@ -137,6 +137,6 @@ def write_output_file(
         simulations[sim_index] = {step: opinions.squeeze().tolist()
                                   for step, opinions in simulation.items()}
 
-    output_file.write_text(json.dumps(simulations))
+    output_file.write_text(json.dumps(simulations, indent=4))
 
     return output_file
