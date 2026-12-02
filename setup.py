@@ -12,7 +12,7 @@ PACKAGE_VERSION = '0.0.1'
 DESCRIPTION = 'Simulation of Friedkin-Johnsen opinion model.'
 AUTHOR = 'Stefano Liazza'
 EMAIL = 'stefano.liazza@studio.unibo.it'
-REQUIRES_PYTHON = '>=3'
+REQUIRES_PYTHON = '>=3.12,<3.15'
 URL = 'https://github.com/Stefano-913/friedkin_johnsen'
 DOWNLOAD_URL = URL
 
@@ -38,10 +38,8 @@ setup(
   platforms='any',
   classifiers=[
     'Natural Language :: English',
-    'Operating System :: MacOS :: MacOS X',
     'Operating System :: POSIX',
     'Operating System :: POSIX :: Linux',
-    'Operating System :: Microsoft :: Windows',
     'Programming Language :: Python',
     'Programming Language :: Python :: 3',
     'Programming Language :: Python :: 3.12',
