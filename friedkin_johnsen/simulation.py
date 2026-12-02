@@ -24,11 +24,11 @@ from .opinion_models.de_groot import DeGrootModel
 from .opinion_models.friedkin_johnsen import FJModel
 
 
-def run_simulation(config_file: str="matrix_config.json",
-                   directory=Path.cwd(),
-                   tol=1e-10,
-                   steps=10_000,
-                   snapshot_freq=None):
+def run_simulation(config_file: str = "matrix_config.json",
+                   directory: str | Path = Path.cwd(),
+                   tol: float = 1e-10,
+                   steps: int = 10_000,
+                   snapshot_freq: int | None = None):
     """ Runs an opinion dynamics simulation.
 
         Loads the matrices from the configuration file and uses either De Groot
@@ -110,13 +110,13 @@ def run_simulation(config_file: str="matrix_config.json",
                           tolerance=tol)
 
 
-def run_simulations_parallel(no_simulations=1,
-                             num_processes=4,
-                             config_file="matrix_config.json",
-                             directory=Path.cwd(),
-                             tol=1e-10,
-                             steps=10_000,
-                             snapshot_freq=None):
+def run_simulations_parallel(no_simulations: int = 1,
+                             num_processes: int = 4,
+                             config_file: str = "matrix_config.json",
+                             directory: str | None = Path.cwd(),
+                             tol: float = 1e-10,
+                             steps: int = 10_000,
+                             snapshot_freq: int | None = None):
     """ Runs several opinion dynamics simulations in parallel.
 
         Every simulation is based on the same configuration file but has an
