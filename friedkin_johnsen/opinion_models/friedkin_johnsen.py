@@ -27,11 +27,12 @@ from ..matrix_check import highest_eigenvalues
 
 
 class FJModel(OpinionModel):
-    """ Class that represents a Friedkin-Johnsen continuous opinion model,
+    r""" Class that represents a Friedkin-Johnsen continuous opinion model,
         that tries to represent the evolution and spreading of opinions
         inside a population of agents/users.
 
         At its core, the model is comprised of three elements:
+
         -   an adjacency matrix W, that describes the relationships
             amongst the users;
         -   a prejudice (or opinion) vector X, that describes the
@@ -42,41 +43,46 @@ class FJModel(OpinionModel):
             values comprised in the [0, 1] interval (total stubborness and
             no opinion inertia respectively).
             Sometimes the opposite concept is used, the "stubborness" of a
-            node, calculated as 1-Λ.
+            node, calculated as I-Λ.
 
         The evolution of the opinions of the users is hence calculated
         using the following formula:
-            X(k+1) = ΛW X(k) + (1-Λ)u   with k evolution parameter,
-                                        Λ susceptibility matrix,
-                                        W adjacency matrix,
-                                        X current user opinion vector,
-                                        u prejudice vector.
+
+        .. math::
+            X(k+1) = Λ W X(k) + (I-Λ)u
+
+        with
+            - k evolution parameter,
+            - Λ susceptibility matrix,
+            - W adjacency matrix,
+            - X current user opinion vector,
+            - u prejudice vector.
 
         The adjacency matrix is required to have non-negative entries
         and be stochastic and, while the users' opinions don't usually have
         mathematical boundaries, they will instead be limited to a [0,1]
         interval.
 
+        .. warning::
+
+            Input will not be validated thoroughly
+                Matrices are expected to already be validated through
+                :func:`~friedkin_johnsen.get_matrices.get_matrices`.
+
         Parameters
         ----------
         adjacency : csr_array
             Adjacency matrix used by the model, assumed to have non-negative
             values comprised within the [0, 1] interval and be stochastic.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         prejudice : np.ndarray
             Starting opinions used by the model, expected to be confined in the
             [0,1] numeric interval.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         susceptibility : dia_array
             Diagonal matrix that for each user indicates how much weight their
             heigbours' opinions have in respect to their own prejudice.
             The values are expected to be in the [0, 1] range.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         Raises
         ------
@@ -248,6 +254,10 @@ class FJModel(OpinionModel):
             -------
             bool
 
+            See Also
+            --------
+            ~friedkin_johnsen.opinion_models.friedkin_johnsen.FJModel.dependent_users
+
             References
             ----------
             Anton V.Proskurnikova, Roberto Tempo;
@@ -323,7 +333,7 @@ class FJModel(OpinionModel):
         return limit_solution
 
     def calculate_limit_solution(self):
-        """ Calculates the limit solution of a Friedkin-Johnsen model.
+        r""" Calculates the limit solution of a Friedkin-Johnsen model.
 
             Given a generic Friedkin-Johnsen model, it is convergent if
             and only if the De Groot subgraph of its P-indipendent nodes is
@@ -331,35 +341,51 @@ class FJModel(OpinionModel):
             While in the second case it's possible to use a simplified
             formula, the theoretical formula used to estimate the equilibrium
             of the system in the most generic case calculates separately the
-            evolution for the P-dependent (X_d) and the P-indipendent
-            nodes (X_i).
+            evolution for the P-dependent (:math:`X_{d}`) and the P-indipendent
+            nodes (:math:`X_{i}`).
 
-            The P-indipendent nodes contitute a de-facto De Groot submodel:
-                X_i(k+1) = W_ii X_i(k),     with W_ii subsection of the
-                                            adjacency matrix that only keeps
-                                            edges among P-indipendent nodes.
+            The P-indipendent nodes contitute a de-facto De Groot submodel,
+            with:
 
-                X_i(k->inf) = X_i(inf),     the De Groot limit solution already
-                                            defined in the DeGrootModel class.
+            .. math::
+                X_{i}(k+1) = W_{ii} X_{i}(k)
+            .. math::
+                X_{i}(k \to \infty) = X_{i}(\infty)
+
+            (:math:`W_{ii}`) subsection of the adjacency matrix that only keeps
+            edges among P-indipendent nodes.
+
+            The De Groot limit solution already defined in the DeGrootModel
+            class.
 
             The P-dependent nodes:
-                X_d(k+1) = Λ_dd [ W_dd X_d(k) + W_di X_i(k) ] + (I - Λ_dd) u_d
 
-                with W_dd, u_d and Λ_dd subsections of the adjacency matrix,
-                prejudice and susceptibility matrix that concern property or
-                interactions between P-dependent nodes and them only;
-                while W_di is the subsection of the adjacency matrix that
-                describes the influence of the P-indipendent nodes on the
-                P-dependent ones.
+            .. math::
+                X_{d}(k+1) = Λ_{dd} [ W_{dd} X_{d}(k) + W_{di} X_{i}(k) ] +
+                (I - Λ_{dd}) u_{d}
 
-                A = I - Λ_dd W_dd
-                B = Λ_dd W_di X_i(inf) + (I - Λ_dd) u_d
+            with :math:`W_{dd}`, :math:`u_{d}` and :math:`Λ_{dd}` subsections
+            of the adjacency matrix, prejudice and susceptibility matrix that
+            concern property or interactions regarding P-dependent nodes and
+            them only; while :math:`W_{di}` is the subsection of the adjacency
+            matrix that describes the influence of the P-indipendent nodes on
+            the P-dependent ones.
 
-                X_d(k->inf) = A⁻¹ B
+            .. math::
+                A = I - Λ_{dd} W_{dd}
+            .. math::
+                B = Λ_{dd} W_{di} X_{i}(\infty) + (I - Λ_{dd}) u_{d}
+            .. math::
+                X_{d}(k \to \infty) = A^{-1} B
 
             Returns
             -------
             limit solution : np.ndarray | None
+
+            See Also
+            --------
+            ~friedkin_johnsen.opinion_models.friedkin_johnsen.FJModel.is_convergent
+            :class:`~friedkin_johnsen.opinion_models.de_groot.DeGrootModel`
 
             References
             ----------
@@ -409,12 +435,14 @@ class FJModel(OpinionModel):
 
     @property
     def convergence_rate(self):
-        """ Returns the convergence rate of a Friedkin-Johnsen model,
+        r""" Returns the convergence rate of a Friedkin-Johnsen model,
             that corresponds to the spectral radius (rho) of the product
             between the susceptibility matrix and the adjacency matrix (ΛW).
 
             The convergence speed can then be expressed as:
-                |x* - x(k)| <= D*rho(ΛW)^k    for k->inf
+
+            .. math::
+                |x^* - x(k)| <= D\rho(\Lambda W)^k, \qquad k \to \infty
 
             where x* is the limit_solution, x(k) is the current
             iteration of the opinion vector and D is a constant >=0.
@@ -431,6 +459,10 @@ class FJModel(OpinionModel):
             ------
             ValueError
                 If the calculated convergence rate isn't in the [0,1] interval.
+
+            See Also
+            --------
+            ~friedkin_johnsen.opinion_models.friedkin_johnsen.FJModel.is_convergent
 
             References
             ----------

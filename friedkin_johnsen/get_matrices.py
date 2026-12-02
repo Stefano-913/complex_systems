@@ -9,6 +9,7 @@
 
     At the end of the process, each matrix is guaranteed to be validated,
     normalized if necessary and of the advised type:
+
     -   adjacency: csr_array;
     -   prejudice: np.ndarray;
     -   susceptibility: dia_array.
@@ -16,23 +17,23 @@
     The configuration file is required to have the same structure as the one
     described in the 'handle_config_file' module.
 
-    Functions
-    ---------
-    get_matrices
-        Provides the matrices for the Friedkin-Johnsen model, either from the
-        matrix files or via the builders as described above.
-
-    load_and_validate_matrices_info
-        Loads the requested matrices and validates their properties
-        (the requirements are in the "Raises" section).
+    .. rubric:: Functions
 
     load_matrices
         Loads the requested matrices from the paths indicated in the
         configuration dictionary.
 
+    load_and_validate_matrices_info
+        Loads the requested matrices and validates their properties
+        (the requirements are in the "Raises" section).
+
     adjust_matrix_type
         Converts a matrix to the type assigned to its name (csr_array,
         np.ndarray or dia_array).
+
+    get_matrices
+        Provides the matrices for the Friedkin-Johnsen model, either from the
+        matrix files or via the builders as described above.
 """
 
 import json
@@ -68,14 +69,18 @@ def load_matrices(matrix_names: list,
         respective "file_name", both entries expected in 'config_dict'.
 
         E.g. of the construction of the path for the adjacency matrix:
-        - <mtx_files_directory> / <adjacency's file_name>
+
+        .. code-block::
+
+            <mtx_files_directory> / <adjacency's file_name>
 
         The 'directory' argument acts as a base directory to resolve
         incomplete paths:
-            - if the "mtx_files_directory" is a relative path,
-            it's resolved against 'directory';
-            - if the "mtx_files_directory" is None, the matrices' files
-            will be looked for in 'directory'.
+
+        - if the "mtx_files_directory" is a relative path, it's resolved
+          against 'directory';
+        - if the "mtx_files_directory" is None, the matrices' files will be
+          looked for in 'directory'.
 
         Parameters
         ----------
@@ -86,6 +91,8 @@ def load_matrices(matrix_names: list,
         config_dict : dict
             Configuration file (e.g. parsed from a JSON file), required to
             have the following structure:
+
+            .. code-block::
 
                 {
                     "mtx_files_directory": <shared directory or None>,
@@ -114,6 +121,11 @@ def load_matrices(matrix_names: list,
             If "mtx_files_directory" or "matrices" keys are missing from
             config_dict; if a name in 'matrix_names' has no entry or if said
             entry has no "file_name" key.
+
+        See Also
+        --------
+        ~friedkin_johnsen.load_matrices_from_files.load_matrix_from_csv
+        ~friedkin_johnsen.load_matrices_from_files.load_matrix_from_json
     """
 
     if "matrices" not in config_dict:
@@ -192,6 +204,8 @@ def load_and_validate_matrices_info(matrix_names: list,
             Configuration file (e.g. parsed from a JSON file), required to have
             the following structure:
 
+            .. code-block::
+
                 {
                     "mtx_files_directory": <shared directory or None>,
                     "matrices": {
@@ -223,16 +237,21 @@ def load_and_validate_matrices_info(matrix_names: list,
         Raises
         ------
         ValueError
-            If unexpected matrices are listed in 'matrix_names' that go beyond
-            the model's necessity;
-            or if any of the requirements listed below, applied to the loaded
-            matrices only, isn't met:
+            | If unexpected matrices are listed in 'matrix_names' that go
+            | beyond the model's necessity;
+            | or if any of the requirements listed below, applied to the loaded
+            | matrices only, isn't met:
+
                 - matrices have incompatible number of rows;
                 - adjacency matrix has a row comprised exlusively of zeros;
                 - adjacency matrix isn't square;
                 - susceptibility matrix isn't square or isn't diagonal.
         TypeError
             If any of the loaded matrices isn't of np.ndarray type.
+
+        See Also
+        --------
+        ~friedkin_johnsen.get_matrices.load_matrices
     """
 
     if not set(matrix_names) <= {"adjacency", "prejudice", "susceptibility"}:
@@ -341,9 +360,10 @@ def get_matrices(
         respective builder using the individual "params" in the same
         configuration file (the matrices built this way already satisfy
         the required constraints).
-        The number of users is either implied by the correctly loaded
-        matrices or by the "number_of_nodes" entry in the file if no
-        matrix was loaded.
+
+        The number of users, as a parameter the generated matrices, is
+        either implied by the correctly loaded matrices or by the
+        "number_of_nodes" entry in the file if no matrix was loaded.
 
         Parameters
         ----------
@@ -357,9 +377,9 @@ def get_matrices(
 
         Returns
         -------
-        dict of {str: csr_array, numpy.ndarray or dia_array}
-            Connects "adjacency", "prejudice" and "susceptibility" to their
-            matrix.
+        dict of {str, csr_array, numpy.ndarray or dia_array}
+            A dictionary that onnects "adjacency", "prejudice" and
+            "susceptibility" to their matrix.
 
         Raises
         ------
@@ -369,6 +389,10 @@ def get_matrices(
             If a required key is missing from the configuration file
             ("mtx_files_directory", "matrices", "number_of_nodes" when no
             matrix is loaded or a generated matrix's "params").
+
+        See Also
+        --------
+        ~friedkin_johnsen.get_matrices.load_and_validate_matrices_info
     """
 
     matrix_names = ["adjacency", "prejudice", "susceptibility"]

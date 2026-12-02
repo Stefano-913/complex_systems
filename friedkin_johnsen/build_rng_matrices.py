@@ -4,8 +4,8 @@
     This module can generate an adjacency matrix, a susceptibility matrix
     and a prejudice matrix (all with indipendent seeding).
 
-    Functions
-    ----------------
+    .. rubric:: Functions
+
     build_adjacency_matrix
         Builds a connected Watts-Strogatz small-world graph with directed
         weighted edges. The resulting matrix is also sparse and row-stochastic.
@@ -209,32 +209,33 @@ def build_adjacency_matrix(nodes: int = 1000,
 
         ValueError
             If the constraints on the input values are not respected, namely:
+
             - 'nodes' must be higher than 'mean_node_degree';
-            - `mean_node_degree` must be equal or greater than 2;
-            - `prob_rewire_edge` must be a valid probability ([0,1]);
-            - `std_edge_weight` must be non-negative;
+            - 'mean_node_degree' must be equal or greater than 2;
+            - 'prob_rewire_edge' must be a valid probability ([0,1]);
+            - 'std_edge_weight' must be non-negative;
             - 'seed' must be non-negative;
             - 'tries' must be higher than 0.
 
         RuntimeError
-            If a connected graph could not be generated within `tries`
+            If a connected graph could not be generated within 'tries'
             attempts.
 
         Warns
         -----
         UserWarning
-            - `weights_variability` is negative, the value will be
+            - 'weights_variability' is negative, the value will be
               clipped to 0.01;
-            - `min_edge_weight` is negative, the value will be replaced by
+            - 'min_edge_weight' is negative, the value will be replaced by
               the lowest possible one (0.001);
-            - `min_edge_weight` is equal or higher than 0.5, since all
+            - 'min_edge_weight' is equal or higher than 0.5, since all
               nodes will have edges with uniform weight;
-            - `min_edge_weight` is equal or higher than
-              1/`mean_node_degree`, then a significant portion of the nodes
+            - 'min_edge_weight' is equal or higher than
+              1/'mean_node_degree', then a significant portion of the nodes
               might have edges with uniform weight.
 
-        Notes
-        -----
+        Note
+        ----
         Modifying the weights, one can functionally isolate users if formally
         present edges are set to have weight close to zero. To prevent this,
         a minimum edge value is etablished; conscious of the fact that in cases

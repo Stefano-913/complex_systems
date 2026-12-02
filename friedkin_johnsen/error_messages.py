@@ -3,8 +3,8 @@
     This module provides a way to keep an object's representation short and
     readable in error messages, even when working with large objects.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     truncate_item_for_error
         Truncates the string representation of an item, omitting its central
         part when it exceeds a maximum number of characters.
@@ -107,8 +107,8 @@ def item_summary_for_error(item: typing.Any, item_name: str = "") -> str:
 
         See Also
         --------
-        truncate_item_for_error : Function that truncates the string
-        representation.
+        ~friedkin_johnsen.error_messages.truncate_item_for_error : function
+            that truncates the string representation.
     """
 
     truncated_item = truncate_item_for_error(item)

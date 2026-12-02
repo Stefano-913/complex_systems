@@ -3,8 +3,8 @@
     All functions operate in place on floating-point NumPy matrices and
     return None.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     make_adjacency_matrix_stochastic
         Normalizes the rows of an adjacency matrix so that each sums to one.
 
@@ -52,6 +52,7 @@ def make_adjacency_matrix_stochastic(
         TypeError
             If the input matrix isn't of np.ndarray type.
         ValueError
+
             - If the given matrix isn't 2D;
             - If the given matrix isn't square;
             - If the dtype of the matrix values isn't floating point;
@@ -114,8 +115,10 @@ def normalize_prejudice_matrix(
         TypeError
             If the input matrix isn't of np.ndarray type.
         ValueError
-            - If the given matrix isn't 2D;
-            - If the dtype of the matrix values isn't floating point.
+            In any of the following cases:
+
+                - If the given matrix isn't 2D;
+                - If the dtype of the matrix values isn't floating point.
     """
     if not np.issubdtype(matrix.dtype, np.floating):
         raise ValueError("Expected np.array of floating point numbers, "
@@ -163,6 +166,7 @@ def normalize_susceptibility_diagonal(
         TypeError
             If the input matrix isn't of np.ndarray type.
         ValueError
+
             - If the given matrix isn't 2D;
             - If the given matrix isn't square and diagonal;
             - If the dtype of the matrix values isn't floating point.

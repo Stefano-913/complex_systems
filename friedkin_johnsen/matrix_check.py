@@ -4,22 +4,28 @@
     Most functions expect 2D of type either "np.ndarray" or "sp.sparray",
     except 'matrices_are_compatible' which only accepts np.ndarrays.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     matrix_is_2D
         Checks that a matrix is 2D.
+
     is_square_matrix
         Checks that a matrix has shape (n,n).
+
     get_number_of_users
         Returns the number of users (rows) implied by a matrix.
+
     is_matrix_diag
         Checks that a matrix is diagonal.
+
     highest_eigenvalues
         Computes the N highest eigenvalues in magnitude, using either a dense
         or a sparse solver.
+
     matrices_are_compatible
-        Checks that adjacency, prejudice and susceptibility matrices are compatible
-        enough to be in the same model.
+        Checks that adjacency, prejudice and susceptibility matrices are
+        compatible enough to be in the same model.
+
     has_matrix_zero_row
         Checks whether a matrix or vector has any row made exclusively of
         "zeros".
@@ -86,6 +92,7 @@ def validate_2d_matrix(return_if_matrix_is_none=None):
 @validate_2d_matrix(return_if_matrix_is_none=True)
 def matrix_is_2D(matrix: np.ndarray | sparray | None = None) -> bool:
     """ Checks that the input matrix is 2D.
+
         Can also accept 'None' as argument, in which case the test will pass.
 
         Parameters
@@ -110,6 +117,7 @@ def matrix_is_2D(matrix: np.ndarray | sparray | None = None) -> bool:
 @validate_2d_matrix(return_if_matrix_is_none=True)
 def is_square_matrix(matrix: np.ndarray | sparray | None = None) -> bool:
     """ Checks if the input 2D matrix is of square shape (n,n).
+
         Can also accept 'None' as argument, in which case the test will pass.
 
         Parameters
@@ -135,8 +143,9 @@ def is_square_matrix(matrix: np.ndarray | sparray | None = None) -> bool:
 @validate_2d_matrix(return_if_matrix_is_none=None)
 def get_number_of_users(matrix: np.ndarray | sparray | None = None) -> int:
     """ Checks the number of users that the matrix implies in the context
-        of a Friedkin-Johnsen model, concretely corresponding to the
-        number of rows of every matrix involved.
+        of a Friedkin-Johnsen model, corresponding to the number of rows it
+        has.
+
         Can also accept 'None' as argument, in which case the returned value
         will be 'None'.
 
@@ -163,6 +172,7 @@ def get_number_of_users(matrix: np.ndarray | sparray | None = None) -> int:
 @validate_2d_matrix(return_if_matrix_is_none=True)
 def is_matrix_diag(matrix: np.ndarray | sparray | None = None) -> bool:
     """ Checks if the input 2D matrix is diagonal.
+
         Can also accept 'None' as argument, in which case the test will pass.
 
         Parameters
@@ -201,9 +211,11 @@ def highest_eigenvalues(matrix: np.ndarray | sparray,
         according to the most optimal/efficient scenario.
 
         The dense solver is used in the following cases:
+
         - if the matrix has a number of users lower than 'dense_limit' or
         - if the number of requested eigenvalues 'no_eigens' is higher than
           (matrix size - 1).
+
         For matrices with a higher number of users, when applicable, the sparse
         notation is favoured.
 
@@ -300,7 +312,8 @@ def matrices_are_compatible(
         evolution) and a susceptibility matrix (Λ) that will need to be either
         summed or multiplied with each other.
 
-        The formula (ΛWx + (I-Λ)u) demands the following properties:
+        The formula :math:`(ΛWx + (I-Λ)u)` demands the following properties:
+
         -   all matrices have same number of rows (or users);
         -   adjacency matrix W is square;
         -   susceptibility matrix Λ is square (and diagonal).

@@ -1,17 +1,21 @@
-""" Functions to load a matrix from a file and convert it to a 2D Numpy ndarray.
+""" Functions to load a matrix from a file and convert it to a 2D Numpy
+    ndarray.
 
     The file's path gets validated first (existence, non-empty) and then its
     content is converted to the 2D Numpy ndarray.
     The supported file extensions are .csv and .json.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     load_matrix_from_csv
         Loads a matrix from a .csv file.
+
     load_matrix_from_json
         Loads a matrix from a .json file.
+
     load_matrix_from_file
-        Loads a matrix from a file, choosing the loader by its extension.
+        Loads a matrix from either a .csv or a .json file, choosing the
+        loader by its extension.
 """
 
 import os
@@ -64,13 +68,13 @@ def file_loading(func):
 def load_matrix_from_csv(file_path: str) -> np.ndarray:
     r""" Loads a matrix from a .csv file and converts it to a 2D Numpy ndarray.
         Expected format is a set of numbers separated by commas where the rows
-        are separated by newlines (e.g., "11, 12\n 21, 22").
-        The matrix provided in the file must be compatible with np.array()
+        are separated by newlines (e.g., "11, 12\\n 21, 22").
+        The matrix provided in the file must be compatible with np.array
         conversion, must not contain complex numbers as well as NaN or
         infinite values.
 
         Values are required to be numeric and are accepted as long as they do
-        not need to be evaluated (e.g. sqrt(5) is not).
+        not need to be evaluated (e.g. "sqrt(5)" is not).
 
         Parameters
         ----------
@@ -107,7 +111,7 @@ def load_matrix_from_json(file_path: str) -> np.ndarray:
         conversion) or inside the standard .json format, in which case the
         data is expected to be under the "matrix" key.
 
-        The matrix provided in the file must be compatible with np.array()
+        The matrix provided in the file must be compatible with np.array
         conversion, must not contain complex numbers or numeric expressions,
         as well as NaN or infinite values.
 
@@ -161,7 +165,7 @@ def load_matrix_from_file(file_name: str,
                           relative_path: str = Path.cwd()) -> np.ndarray:
     """ Loads a matrix from either a .json or a .csv file and converts it
         to a 2D Numpy ndarray.
-    
+
         Parameters
         ----------
         file_name : str
@@ -185,6 +189,11 @@ def load_matrix_from_file(file_name: str,
             or if the conversion to np.ndarray failed, due to either defective
             data or a wrong corresponding key in the .json format
             (key must be "matrix").
+
+        See Also
+        --------
+        ~friedkin_johnsen.load_matrices_from_files.load_matrix_from_csv
+        ~friedkin_johnsen.load_matrices_from_files.load_matrix_from_json
     """
     file_extension = os.path.splitext(file_name)[1]
 

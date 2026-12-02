@@ -4,10 +4,13 @@
     to floating-point Numpy ndarrays. The inputs containing complex numbers,
     NaNs or infinite values will not be converted and raise instead.
 
-    Functions
-    ---------
-    to_array : Convert input to a floating-point ndarray.
-    to_2D_matrix : Convert input to a floating-point 2D matrix.
+    .. rubric:: Functions
+
+    to_array
+        Convert input to a floating-point ndarray.
+
+    to_2D_matrix
+        Convert input to a floating-point 2D matrix.
 """
 
 import ast

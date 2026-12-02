@@ -21,38 +21,44 @@ from ..matrix_check import highest_eigenvalues, get_number_of_users
 
 
 class OpinionModel(ABC):
-    """ Abstract class for opinion models.
-        The derived models are assumed to make use of both an adjacency square
-        matrix (that details the agents/users interactions) and a prejudice
-        matrix, that states the users' starting positions.
-        Subclasses are expected to implement their own '_evolve()' method
-        according to the model they represent, as well as provide methods to
-        calculate their limit solution, convergence test and convergence rate.
+    """ | Abstract class for opinion models.
+        | The derived models are assumed to make use of both an adjacency
+        | square matrix (that details the agents/users interactions) and a
+        | prejudice matrix, that states the users' starting positions.
+        | Subclasses are expected to implement their own '_evolve()' method
+        | according to the model they represent, as well as provide methods to
+        | calculate their limit solution, convergence test and convergence
+        | rate.
 
         The built-in 'simulate()' method assumes that the model does *not* have
         a time-varying adjacency matrix and demands that any variable in the
         evolution formula other than the current opinion to be stored as
         attributes of the subclass and accessed throught 'self.' inside the
         '_evolve()' method.
-        (e.g. if the update rule were WX,   with W=adjacency_matrix,
-                                            and X=current opinion
+
+        If, for example, the update rule were the product of the
+        adjacency_matrix and the current opinion (X), the update rule would be:
+
+        .. code-block::
+
             def _evolve(self, X):
                 return self.adjacency@X
-        ).
+
+        .. warning::
+
+            Input will not be validated thoroughly
+                Matrices are expected to already be validated through
+                :func:`~friedkin_johnsen.get_matrices.get_matrices`.
 
         Parameters
         ----------
         adjacency : csr_array
             Adjacency matrix used by the model, assumed to have non-negative
             values and be stochastic.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         prejudice : np.ndarray
             Starting opinions used by the model, expected to be confined in the
             [0,1] numeric interval.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         Raises
         ------
@@ -103,11 +109,15 @@ class OpinionModel(ABC):
             depends on any other variable (adjacency matrix,
             prejudice etc.), it will have to be categorized as an
             attribute and accessed through 'self.'.
-            (e.g. if the update rule were WX,   with W=adjacency_matrix,
-                                                        and X=current opinion
-                        def _evolve(self, X):
-                            return self.adjacency@X
-            ).
+
+            If, for example, the update rule were the product of the
+            adjacency_matrix and the current opinion (X), the update rule
+            would be:
+
+            .. code-block::
+
+                def _evolve(self, X):
+                    return self.adjacency@X
 
             Params
             ------
@@ -140,6 +150,7 @@ class OpinionModel(ABC):
 
             The simulation can get prematurely halted in two cases,
             according to the convergence and the consensus of the model:
+
             -   in a general case, the evolution can get stopped using the
                 solution limit of the system as a comparison: after the model
                 approches that within a certain accuracy, the simulation is
@@ -156,8 +167,8 @@ class OpinionModel(ABC):
             intervals. The first and the last iterations
             (k=0 and highest k reached) will be collected regardless.
 
-            Params
-            ------
+            Parameters
+            ----------
             steps : int, default = 10_000
                 Number of steps that the model gets forwarded to, bar
                 preemptive stop due to fulfillment of either the criteria.
@@ -275,21 +286,28 @@ class OpinionModel(ABC):
 
     @abstractmethod
     def is_convergent(self, tol):
-        """ Returns the result of the model-specific convergence test.
+        r""" Returns the result of the model-specific convergence test.
             The model is convergent if, for every initial condition x(0),
             x(inf) exists such that:
-                x(inf) = lim f^k(x(0))  with f(x) evolution function
-                                        and k-> inf
+
+            .. math::
+                X(\infty) = lim f^{k}(X(0))
+
+            with f(X) evolution function and :math:`k \to \infty`
+
         """
         pass
 
     @property
     @abstractmethod
     def convergence_rate(self) -> float:
-        """ Returns the theoretical convergence rate of the model rho,
+        r""" Returns the theoretical convergence rate of the model rho,
             such that:
-                |x(k) - x*| <= O(rho^k) with rho in [0, 1]
-                                        and x* limit solution.
+
+            .. math::
+                |x^* - x(k)| <= O(\rho^k), \qquad k \to \infty
+
+            with rho in [0, 1] and x* limit solution.
 
             Note: if rho is equal to one, the model is lacking convergence.
         """

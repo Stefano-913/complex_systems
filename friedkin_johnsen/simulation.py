@@ -4,10 +4,11 @@
     the specific model is chosen according to the susceptibility matrix
     provided, while the matrices are taken from a configuration file.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     run_simulation
         Runs a single simulation and returns the recorded opinion snapshots.
+
     run_simulations_parallel
         Runs several independent simulations of the same configuration
         in parallel.
@@ -31,19 +32,21 @@ def run_simulation(config_file: str = "matrix_config.json",
                    snapshot_freq: int | None = None):
     """ Runs an opinion dynamics simulation.
 
-        Loads the matrices from the configuration file and uses either De Groot
-        or the Friedkin-Johnsen model to calculate their opinion evolution.
-        The model is chosen according to the susceptibility matrix:
-        if every node has susceptibility=1, a De Groot model is used;
-        otherwise it defaults to Friedkin-Johnsen.
+        | Loads the matrices from the configuration file and uses either
+        | De Groot or the Friedkin-Johnsen model to calculate their
+        | opinion evolution.
+        | The model is chosen according to the susceptibility matrix:
+        | - if every node has susceptibility=1, a De Groot model is used;
+        | - otherwise it defaults to Friedkin-Johnsen.
 
-        Returns a dictionary that connects the parameter numbers (k) to the
-        respective opinion vector (x(k)), snapshots of the evolution taken
-        according to the intervals specified in 'snapshot_freq'.
-        The first and the last iterations (k=0 and highest k reached) will be
-        collected regardless. The highest k reachable is given by 'steps', but
-        the simulation can halt sooner if certain conditions are verified
-        (class OpinionModel:simulate for more details).
+        | Returns a dictionary that connects the parameter numbers (k) to the
+        | respective opinion vector (x(k)), snapshots of the evolution taken
+        | according to the intervals specified in 'snapshot_freq'.
+        | The first and the last iterations (k=0 and highest k reached) will be
+        | collected regardless.
+        | The highest k reachable is given by 'steps', but the simulation can
+        | halt sooner if certain conditions are verified.
+        | See OpinionModel's "simulate" for more details.
 
         Parameters
         ----------
@@ -56,7 +59,8 @@ def run_simulation(config_file: str = "matrix_config.json",
         tol : float, default=1e-10
             Tolerance in the comparison between floating values
             (e.g. comparison between the susceptibility values and '1'
-            to discern the correct module or comparisons during the simulation).
+            to discern the correct module or comparisons during the
+            simulation).
 
         steps : int, default = 10_000
             Number of steps that the model gets forwarded to, bar
@@ -73,7 +77,7 @@ def run_simulation(config_file: str = "matrix_config.json",
         Returns
         -------
         dict
-            The snapshots recorded by the model's `simulate` method.
+            The snapshots recorded by the model's 'simulate' method.
 
         Raises
         ------
@@ -84,8 +88,11 @@ def run_simulation(config_file: str = "matrix_config.json",
 
         See Also
         --------
-        OpinionModel : abstract class containing the 'simulate' method.
-        FJModel, DeGrootModel : for the model-specific evolution rules.
+        ~friedkin_johnsen.opinion_models.base_model.OpinionModel: abstract
+            class containing the 'simulate' method.
+
+        ~friedkin_johnsen.opinion_models.de_groot.DeGrootModel
+        ~friedkin_johnsen.opinion_models.friedkin_johnsen.FJModel
     """
     if not isinstance(tol, (int, float)):
         raise TypeError("Invalid type of tolerance for the "
@@ -161,13 +168,13 @@ def run_simulations_parallel(no_simulations: int = 1,
         Raises
         ------
         TypeError
-            If `no_simulations` or `num_processes` is not an integer.
+            If 'no_simulations' or 'num_processes' is not an integer.
         ValueError
-            If `no_simulations` or `num_processes` is less than 1.
+            If 'no_simulations' or 'num_processes' is less than 1.
 
         See Also
         --------
-        run_simulation : runs a single simulation.
+        ~friedkin_johnsen.simulation.run_simulation : runs a single simulation.
     """
     if not isinstance(no_simulations, int):
         raise TypeError("Invalid type of number of simulations: "

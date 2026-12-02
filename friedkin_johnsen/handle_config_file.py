@@ -1,26 +1,12 @@
 """ Module for the handling of the configuration file.
 
-    This module is to define the default parameters of the adjacency, prejudice
-    and susceptibility matrices; as well as writing the configuration JSON file
-    and completing it with any missing default entries after the user
-    edited it.
+    This module writes the default configuration JSON file and completes
+    it with any missing default entries after the user edited it.
 
-    Functions
-    ---------
-    adjacency_default_params, prejudice_default_params,
-    susceptibility_default_params
-        Define the default parameters for each matrix.
-
-    default_config_file
-        Full default configuration: contains the number of nodes, the directory
-        of the matrix files and the parameters of each matrix.
+    .. rubric:: Functions
 
     build_config_file
         Write the default configuration to a JSON file.
-
-    nested_dict_merge
-        Recursively merge a dictionary with a default one, overwriting the keys
-        the two share.
 
     fill_out_config_file
         Rewrites in place an existing JSON configuration file with the missing
@@ -159,8 +145,8 @@ def nested_dict_merge(default: dict, override: dict) -> dict:
             'default' or if it replaces a dictionary of 'default' with a value
             of another type.
 
-        Notes
-        -----
+        Note
+        ----
         In case of nested dictionaries, if a key maps to a non dict in
         'default' but to a dict in 'override', the value of 'override' replaces
         the default without further merging; while in the opposite case
@@ -190,7 +176,7 @@ def fill_out_config_file(file_path: str) -> dict:
     """ Complete a user configuration file with any missing default options.
 
         Reads the .json file and fills the missing entries with the default
-        configuration as described in build_config_file()
+        configuration as described in 'build_config_file'
         (the original file is modified in place).
 
         Parameters
@@ -213,13 +199,13 @@ def fill_out_config_file(file_path: str) -> dict:
             default options or if it replaces a default dictionary with a value
             of another type.
 
+        Note
+        ----
+        The file is rewritten in place.
+
         See Also
         --------
-        build_config_file()
-
-        Notes
-        -----
-        The file is rewritten in place.
+        ~friedkin_johnsen.handle_config_file.build_config_file
     """
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"{file_path} does not exist.")

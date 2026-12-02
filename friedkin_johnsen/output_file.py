@@ -3,8 +3,8 @@
     The following function is thought as the main output after
     a run of simulations ended.
 
-    Functions
-    ---------
+    .. rubric:: Functions
+
     write_output_file
         Writes the results of the simulations as a nested dictionary in
         a JSON file.
@@ -85,9 +85,9 @@ def write_output_file(
     """ Write simulation results to a JSON file.
 
         In case of repeated file creation with the same name, to avoid
-        overwriting previous results, the file name gets changed to
-        <stem>_<i>.<suffix>, with "i" first index available up to a
-        set maximum ('max_index').
+        overwriting previous results, the file name gets indexed with the
+        first number available up to a set maximum ('max_index').
+
         (e.g. "name.json" -> "name_1.json" -> "name_2.json").
 
         If needed, the parent directory of output_path is created.
@@ -116,17 +116,22 @@ def write_output_file(
         Raises
         ------
         FileExistsError
-            If every version of <stem>_<i>.<suffix> up to i='max_index'
-            already exist.
+            If there is already an existing version of the file for every
+            available index up to 'max_index'.
         ValueError
             If 'max_file_index' isn't a positive integer.
 
-        Notes
-        -----
+        Note
+        ----
         It's worth noting that the way opinion states are written in
         the file differs according to their shape:
+
         - (no_users, no_opinions) -> list of lists, unchanged
         - (no_users, 1) -> a single flattened list
+
+        See Also
+        --------
+        ~friedkin_johnsen.simulation.run_simulations_parallel
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 

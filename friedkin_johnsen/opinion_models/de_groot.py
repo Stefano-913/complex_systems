@@ -25,10 +25,11 @@ from .base_model import OpinionModel
 
 class DeGrootModel(OpinionModel):
     """ Class that represents a De Groot continuous opinion model, that
-        tries to represent the evolution and spreading of opinions
+        models the evolution and spreading of opinions
         inside a population of agents/users.
 
         At its core, the model is comprised of two elements:
+
         -   an adjacency matrix W, that describes the relationships
             amongst the users;
         -   a prejudice (or opinion) vector X, that describes the
@@ -37,7 +38,11 @@ class DeGrootModel(OpinionModel):
 
         The evolution of the opinions of the users is hence calculated
         as a simple multiplication between vector and matrix:
-            X(k+1) = W X(k)     with k evolution parameter of the system
+
+        .. math::
+            X(k+1) = W X(k)
+
+        with k evolution parameter of the system.
 
         The adjacency matrix is required to have non-negative entries,
         be squared and be stochastic.
@@ -48,21 +53,23 @@ class DeGrootModel(OpinionModel):
         at once, the prejudice vector simply becomes a matrix of size
         (no_users, no_topics) with unchanged evolution formula.
 
+        .. warning::
+
+            Input will not be validated thoroughly
+                Matrices are expected to already be validated through
+                :func:`~friedkin_johnsen.get_matrices.get_matrices`.
+
         Parameters
         ----------
         adjacency : csr_array
             Adjacency matrix used by the model, assumed to have non-negative
             values, be squared and be stochastic.
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         prejudice : np.ndarray
             Starting opinions used by the model, expected to be confined in the
             [0,1] numeric interval. To simulate the indipendent evolution of
             multiple topics at once, the prejudice vector can become a
             matrix of size (no_users, no_topics).
-            Input will not be validated thoroughly, as it's expected to already
-            be validated in get_matrices().
 
         Raises
         ------
@@ -119,10 +126,10 @@ class DeGrootModel(OpinionModel):
         return self.adjacency @ X
 
     def is_convergent(self, tol=1e-10) -> bool:
-        """ Calculates if the De Groot model is convergent;
+        r""" Calculates if the De Groot model is convergent;
             characteristic achieved if and only if λ = 1, guaranteed
             by the stochasticity, is the only one of the adjacency
-            matrix on the unit circle: {λ ∈ C : |λ| = 1}.
+            matrix on the unit circle: {λ ∈ C : \|λ\| = 1}.
 
             Parameters
             ----------
@@ -193,6 +200,10 @@ class DeGrootModel(OpinionModel):
             ValueError
                 If 'tol' input is negative.
 
+            See Also
+            --------
+            ~friedkin_johnsen.opinion_models.de_groot.DeGrootModel.is_convergent
+
             References
             ----------
             Mohammad Shirzadi, Emilio Cruciani, Ahad N. Zehmakan,
@@ -220,10 +231,12 @@ class DeGrootModel(OpinionModel):
             The formula used to calculate the limit solution, applicable only
             in case of consensus (uniform final opinion, 'c') is the following:
 
-                c = <w, x_0>,   with 'x_0' starting opinions
-                                and 'w' the normalized left eigenvector of
-                                the adjacency matrix associated with
-                                the λ=1 eigenvalue.
+            .. math::
+                c = <w, x_0>
+
+            with :math:`x_{0}` starting opinions and 'w' the normalized left
+            eigenvector of the adjacency matrix associated with the λ=1
+            eigenvalue.
 
             Parameters
             ----------
@@ -250,7 +263,8 @@ class DeGrootModel(OpinionModel):
 
             See Also
             --------
-            is_convergent
+            ~friedkin_johnsen.opinion_models.de_groot.DeGrootModel.is_convergent
+            ~friedkin_johnsen.opinion_models.de_groot.DeGrootModel.is_there_consensus
 
             References
             ----------
@@ -283,19 +297,22 @@ class DeGrootModel(OpinionModel):
 
     @property
     def convergence_rate(self) -> float:
-        """ Calculates the convergence rate of a De Groot model,
+        r""" Calculates the convergence rate of a De Groot model,
             that corresponds to the absolute value of the second
-            highest eigenvalue λ_2 (in module).
+            highest eigenvalue :math:`λ_{2}` (in module).
 
             The convergence speed can then be expressed as:
-                |x* - x(k)| <= D*|λ_2|^k    for k->inf
+
+            .. math::
+                |x^* - x(k)| <= D|λ_{2}|^k, \qquad k \to \infty
 
             where x* is the limit_solution, x(k) is the current
             iteration of the opinion vector and D is a constant >=0.
 
             Returns
             -------
-            convergence rate (|λ_2|): float within 0 and 1
+            float
+                convergence rate (:math:`|λ_{2}|`): float within 0 and 1
                 Note that a convergence rate of '1' is to be interpreted
                 as the model never converging.
 
@@ -303,6 +320,10 @@ class DeGrootModel(OpinionModel):
             ------
             ValueError
                 If the calculated convergence rate isn't in the [0,1] interval.
+
+            See Also
+            --------
+            ~friedkin_johnsen.opinion_models.de_groot.DeGrootModel.is_convergent
 
             References
             ----------
