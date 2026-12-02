@@ -47,7 +47,7 @@ class TestOutputFileName():
             (tmp_path / f"output_{i}.json").write_text("file_content")
 
         result = output_file_name(tmp_path / "output.json",
-                                  max_file_index=max_index)
+                                  max_index=max_index)
 
         assert result == tmp_path / f"output_{max_index}.json"
 
@@ -64,7 +64,7 @@ class TestOutputFileName():
 
         with pytest.raises(FileExistsError):
             output_file_name(tmp_path / "output.json",
-                             max_file_index=max_index)
+                             max_index=max_index)
 
     @pytest.mark.parametrize("wrong_index",
                              [1., -1, [1], bool, {}, np.pi])
@@ -75,7 +75,7 @@ class TestOutputFileName():
 
         with pytest.raises(ValueError, match="should be a positive integer"):
             output_file_name(tmp_path / "output.json",
-                             max_file_index=wrong_index)
+                             max_index=wrong_index)
 
 
 class TestWriteOutputFile():

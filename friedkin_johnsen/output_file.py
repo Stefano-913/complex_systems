@@ -19,21 +19,22 @@ import numpy as np
 
 
 def output_file_name(output_path: Path,
-                     max_file_index: int = 999) -> Path:
+                     max_index: int = 999) -> Path:
     """ Return a valid file path that avoids accidental overwrites
         of pre-existing files.
 
         If 'output_path' already holds a file, the destination name is
         changed to:
-        <stem>_<i><suffix>, with "i" the first available index starting
-        from 1 (e.g. "name.json" -> "name_1.json").
+        <stem>_<i><suffix>, with "i" the first available index
+
+        (e.g. "name.json" -> "name_1.json").
 
         Parameters
         ----------
         output_path : Path
             Desired path of the output file.
 
-        max_file_index : int, default=999
+        max_index : int, default=999
             Highest index reachable before error, expected to be a
             positive integer.
 
@@ -46,15 +47,15 @@ def output_file_name(output_path: Path,
         Raises
         ------
         FileExistsError
-            If every version of <stem>_<i>.<suffix> up to i=999
+            If every version of <stem>_<i>.<suffix> up to i='max_index'
             already exist.
         ValueError
-            If 'max_file_index' isn't a positive integer.
+            If 'max_index' isn't a positive integer.
     """
-    if not isinstance(max_file_index, int) or not max_file_index>0:
+    if not isinstance(max_index, int) or not max_index > 0:
         raise ValueError("Maximum indexing of files to avoid overwritting "
                          "should be a positive integer, given value being: "
-                         f"{max_file_index}.")
+                         f"{max_index}.")
 
     path = output_path
 
@@ -62,11 +63,11 @@ def output_file_name(output_path: Path,
     while path.exists():
         i += 1
 
-        if i > max_file_index:
+        if i > max_index:
             file_stem = output_path.stem
             suffix = output_path.suffix
             raise FileExistsError("All output file names up to "
-                                  f"'{file_stem}_{max_file_index}{suffix}' "
+                                  f"'{file_stem}_{max_index}{suffix}' "
                                   f"already exist in '{output_path.parent}'")
 
         path = output_path.with_name(
@@ -79,7 +80,7 @@ def output_file_name(output_path: Path,
 def write_output_file(
         output_path: Path,
         sim_results: list[dict[int, np.ndarray]],
-        max_file_index: int = 999
+        max_index: int = 999
         ) -> Path:
     """ Write simulation results to a JSON file.
 
@@ -101,8 +102,8 @@ def write_output_file(
             Each simulation gives a dictionary that links the
             step to its opinion state, an np.ndarray of shape
             (no_users, no_opinions).
-        
-        max_file_index : int
+
+        max_index : int
             Maximum possible index used to discern files that would
             otherwise overwrite each other, expected to be a positive
             integer.
@@ -130,7 +131,7 @@ def write_output_file(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     output_file = output_file_name(output_path=output_path,
-                                   max_file_index=max_file_index)
+                                   max_index=max_index)
 
     simulations = {}
     for sim_index, simulation in enumerate(sim_results):
