@@ -1,8 +1,8 @@
+import json
+
 from scipy.sparse import csr_array, dia_array
 import pytest
-import sys
 import numpy as np
-import json
 
 from ..get_matrices import (load_matrices,
                             load_and_validate_matrices_info,
@@ -13,8 +13,29 @@ from ..handle_config_file import default_config_file, build_config_file
 
 
 def write_matrix_files(matrix_dict, matrices_directory, config_params):
-    """ Save a matrix in a file and point at said file
-        in the configuration.
+    """ Saves a matrix in a file and points at said file in the
+        configuration file ('config_params').
+
+        Parameters
+        ----------
+        matrix_dict : dict[str, str]
+            Dictionary that links each file name to the string version
+            of the matrix it contains.
+            String version is expected to be in Python's list format
+            e.g. {"adjacency": "[[1, 2], [3, 4]]"}
+
+        matrices_directory : pathlib.Path
+            Directory where the matrix files are written (reated if missing).
+
+        config_params : dict
+            Configuration dictionary where the name of each matrix file is
+            written (under the
+            `config_params["matrices"][matrix_name]["file_name"]` entry).
+
+        Returns
+        -------
+        None
+            config_params is modified in place.
     """
 
     matrices_directory.mkdir(parents=True, exist_ok=True)
@@ -26,6 +47,27 @@ def write_matrix_files(matrix_dict, matrices_directory, config_params):
 
 
 def save_config(config_params, config_directory, file_name):
+    """ Save configuration parameters to a JSON file.
+
+        'config_params' is expected to contain
+        "mtx_files_directory" as key containing the
+        path to the matrix files' directory .
+
+        Parameters
+        ----------
+        config_params : dict
+            Configuration file.
+
+        config_directory : pathlib.Path
+            Directory in which the configuration file is saved.
+
+        file_name : str
+            Name of the JSON file to write.
+
+        Returns
+        -------
+        None
+    """
     # Since the JSON format is incompatible with Paths, one
     # needs to convert the Paths to string before the save
 
@@ -51,7 +93,7 @@ def simulate_config_file(tmp_path,
     """ Create a configuration file and matrix files in tmp_path
         so that they can later be recovered from the functions to test.
         Config_file will be created under tmp_path/file, while the
-        matrix files will be under tmp_path/file next to it.
+        matrix files will be under tmp_path/matrices next to it.
 
         Directory layout created is the following:
 
@@ -61,7 +103,34 @@ def simulate_config_file(tmp_path,
         └── matrices/
             └── <matrix_file>.json
 
-        Returns (config_params, matrices_directory) for ease of testing.
+        Parameters
+        ----------
+        tmp_path : pathlib.Path
+            Temporary path (e.g. pytest's "tmp_path") where the
+            files will be located.
+
+        matrix_dict : dict[str, str]
+            Dictionary that links each file name to the string version
+            of the matrix it contains.
+            String version is expected to be in Python's list format
+            e.g. {"adjacency": "[[1, 2], [3, 4]]"}
+
+        no_of_nodes : int, default=0
+            Entry to be put in the configuration file in
+            'config_params["number_of_nodes"]`.
+
+        file_name : str, default="matrix_config.json"
+            Name of the configuration file to be created.
+
+        Returns
+        -------
+        config_params : dict
+            The final version of the configuration file.
+
+        matrices_directory : pathlib.Path
+            The directory containing the matrix files.
+
+        Returns (config_params, matrices_directory) for better testing.
     """
 
     config_directory = tmp_path / "file"
@@ -88,6 +157,7 @@ def simulate_config_file(tmp_path,
 class TestLoadMatrices:
     def test_correct_with_default_config(self, tmp_path):
         config_params = simulate_config_file(tmp_path, {})[0]
+
         loaded_matrices = load_matrices(
             ["adjacency", "prejudice", "susceptibility"],
             config_params
@@ -112,6 +182,12 @@ class TestLoadMatrices:
                                    matrix_name,
                                    tmp_path,
                                    subtests):
+        # GIVEN: a configuration file
+        # WHEN: matrices are extracted from it
+        # THEN: matrices with no "file_name" associated should not be loaded
+        #       using 'load_matrices': in their place, the functioon should
+        #       leave 'None'.
+
         config_params = simulate_config_file(tmp_path,
                                              {f"{matrix_name}": matrix_in_file}
                                              )[0]
@@ -132,13 +208,18 @@ class TestLoadMatrices:
                         for matrix in default_matrices])
 
     def test_correct_with_relative_mtx_files_directory(self, tmp_path):
+        # GIVEN: a configuration file
+        # WHEN: the 'mtx_files_directory' is expressed in relative
+        #       terms to load_matrices' 'directory' argument
+        # THEN: the files are correctly read
+
         config_params, matrix_dir = simulate_config_file(
             tmp_path,
             {"adjacency": "[[0, 1], [1, 0]]"}
             )
 
-        # A directory can be expressed in relative terms to the directory
-        # given to load_matrices (here matrix_dir = tmp_path/matrices).
+        # here matrix_dir = tmp_path/matrices, to make it coincide
+        # with the configuration created by 'simulate_config_file'
         config_params["mtx_files_directory"] = "../matrices"
         loaded_matrices = load_matrices(["adjacency"],
                                         config_params,
@@ -146,7 +227,7 @@ class TestLoadMatrices:
 
         assert np.allclose(loaded_matrices["adjacency"], [[0, 1], [1, 0]])
 
-    @pytest.mark.parametrize("config_dir, relative_dir, expected_dir", [
+    @pytest.mark.parametrize("config_dir, mtx_files_dir, expected_dir", [
         pytest.param("file", ".", "file",
                      id="same directory"),
 
@@ -160,21 +241,27 @@ class TestLoadMatrices:
                      id="path with . and ..")
     ])
     def test_correct_with_relative_mtx_files_directory_variants(
-            self, tmp_path, config_dir, relative_dir, expected_dir):
+            self, tmp_path, config_dir, mtx_files_dir, expected_dir):
+        # GIVEN: a configuration file in the config_dir directory
+        # WHEN: the 'mtx_files_directory' is expressed in relative
+        #       terms to the directory given to 'load_matrices' as
+        #       argument
+        # THEN: the files are correctly written and retrieved
+
         # config_dir:    directory of the config_file;
-        # relative_dir: value of "mtx_files_directory" in the config
-        #               (relative to config_subdir);
+        # mtx_files_dir: "mtx_files_directory", relative to 'config_subdir';
         # expected_dir:  where the matrix file really is.
 
         config_directory = tmp_path / config_dir
         config_directory.mkdir(parents=True, exist_ok=True)
         config_params = simulate_config_file(tmp_path, {})[0]
 
+        config_params["mtx_files_directory"] = mtx_files_dir
+
         write_matrix_files({"adjacency": "[[0, 1], [1, 0]]"},
                            tmp_path / expected_dir,
                            config_params)
 
-        config_params["mtx_files_directory"] = relative_dir
         loaded_matrices = load_matrices(["adjacency"],
                                         config_params,
                                         config_directory)
@@ -248,6 +335,12 @@ class TestLoadAndValidateMatricesInfo:
             assert loaded_matrices["prejudice"] is None
 
     def test_correct_with_unrequested_matrices(self, tmp_path):
+        # GIVEN: a config_file
+        # WHEN: the loading of only one matrix is requested to
+        #       load_and_validate_matrices_info
+        # THEN: the unloaded matrices are still None in the
+        #       returned dictionary
+
         config_params, mtx_dir = simulate_config_file(
             tmp_path,
             {"susceptibility": "[[1, 0], [0, 1]]"})
@@ -358,6 +451,7 @@ class TestGetMatrices:
     def test_correct_with_default_config(self, tmp_path, subtests):
         config_params = simulate_config_file(tmp_path, {})[0]
         no_nodes = config_params["number_of_nodes"]
+
         config_file_path = tmp_path / "file"
         matrices = get_matrices(directory=config_file_path)
 
@@ -369,10 +463,12 @@ class TestGetMatrices:
         with subtests.test(msg="all matrices have number_of_nodes users"):
             assert all(mtx.shape[0] == no_nodes for mtx in matrices.values())
 
-    def test_correct_with_user_matrix(self, tmp_path, subtests):
-        simulate_config_file(tmp_path,
-                             {"adjacency": "[[0, 1, 0], [1, 0, 1], [0, 1, 0]]"},
-                             no_of_nodes=10)
+    def test_correct_with_loaded_matrix(self, tmp_path, subtests):
+        simulate_config_file(
+            tmp_path,
+            {"adjacency": "[[0, 1, 0], [1, 0, 1], [0, 1, 0]]"},
+            no_of_nodes=10
+            )
 
         matrices = get_matrices(directory=tmp_path / "file")
 
@@ -383,7 +479,7 @@ class TestGetMatrices:
             assert np.allclose(matrices["adjacency"].toarray(),
                                [[0, 1, 0], [0.5, 0, 0.5], [0, 1, 0]])
 
-        with subtests.test(msg="matrices use the loaded number of users"):
+        with subtests.test(msg="built matrices use loaded number of users"):
             assert matrices["prejudice"].shape[0] == 3
             assert matrices["susceptibility"].shape[0] == 3
 
@@ -391,7 +487,7 @@ class TestGetMatrices:
             assert isinstance(matrices["prejudice"], np.ndarray)
             assert isinstance(matrices["susceptibility"], dia_array)
 
-    def test_correct_with_all_user_matrices(self, tmp_path, subtests):
+    def test_correct_with_all_loaded_matrices(self, tmp_path, subtests):
         simulate_config_file(
             tmp_path,
             {"adjacency": "[[0, 1, 0], [1, 0, 1], [1, 1, 1]]",
@@ -425,8 +521,3 @@ class TestGetMatrices:
     def test_raises_missing_config_file(self, tmp_path):
         with pytest.raises(FileNotFoundError):
             get_matrices(directory=tmp_path / "file")
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))

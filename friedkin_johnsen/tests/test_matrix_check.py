@@ -1,7 +1,7 @@
 import pytest
-import sys
 import numpy as np
 from scipy.sparse import csr_array
+
 from ..matrix_check import (matrix_is_2D,
                             is_square_matrix,
                             get_number_of_users,
@@ -25,7 +25,7 @@ class TestMatrixIs2D:
         [[1], [2]],
         [[1, 2], [3, 4]]
     ])
-    def test_matrix_is_2D(self, both_types, matrix):
+    def test_no_raise_if_correct_dimension(self, both_types, matrix):
         matrix_is_2D(both_types(matrix))
 
     def test_none_case(self):
@@ -37,7 +37,7 @@ class TestMatrixIs2D:
         (1, 2),
         123
     ])
-    def test_wrong_type(self, matrix):
+    def test_raise_if_wrong_type(self, matrix):
         with pytest.raises(TypeError,
                            match=r"Input is of.*type, "
                            "expected a np.ndarray "
@@ -52,7 +52,7 @@ class TestMatrixIs2D:
         [[[1]]],
         [[[1], [2]], [[3], [4]]]
     ])
-    def test_wrong_dimension(self, matrix):
+    def test_raise_if_wrong_dimension(self, matrix):
         with pytest.raises(ValueError,
                            match=r"Input is of.*dimension, "
                            "expected a 2D matrix."):
@@ -134,6 +134,10 @@ class TestHighestEigenvalues:
         ([[0, -1, 0], [1, 0, 0], [0, 0, 2]], [2, 1j, -1j])
     ])
     def test_few_eigenvalues(self, both_types, matrix, eigs):
+        # GIVEN: a square matrix
+        # WHEN: the 'highest_eigenvalues' function is applied
+        # THEN: it returns all its eigenvalues and in the correct order
+
         eigenvalues = highest_eigenvalues(both_types(matrix))
         assert np.allclose(eigenvalues, eigs)
 
@@ -147,10 +151,12 @@ class TestHighestEigenvalues:
                                       no_users,
                                       both_types,
                                       monkeypatch):
-        # Even with a lower threshold to switch to sparse notation (1), if
-        # no_eigens >= no_users - 1 the dense notation is still used.
-        # To check that it doesn't use the sparse version, it is invalidated.
+        # GIVEN: a theshold to switch to sparse notation (1)
+        # WHEN: the number of eigenvalues (no_eigens) is >= no_users -1
+        #       and is higher than threshold
+        # THEN: the dense notation is used
 
+        # To check that it doesn't use the sparse version, it is invalidated.
         def mock_sparse_eigs(*args, **kwargs):
             raise AssertionError("sparse notation should not be used now.")
         monkeypatch.setattr("friedkin_johnsen.matrix_check.linalg.eigs",
@@ -175,6 +181,10 @@ class TestHighestEigenvalues:
                              no_users,
                              both_types,
                              monkeypatch):
+        # GIVEN: a theshold to switch to sparse notation
+        # WHEN: the number of eigenvalues (no_eigens) is < no_users -1
+        #       and lower than threshold
+        # THEN: the sparse notation is used
 
         def mock_dense_eigvals(*args, **kwargs):
             raise AssertionError("dense notation should not be used now.")
@@ -198,6 +208,12 @@ class TestHighestEigenvalues:
                                           dense_limit,
                                           no_eigs,
                                           no_users):
+        # GIVEN: a square matrix
+        # WHEN: highes_eigenvalues is applied to it
+        # THEN: the eigenvalues are returned in order of
+        #       decreasing magniture, regardless of sparse or
+        #       dense notation used
+
         rng = np.random.default_rng(seed=1)
         diagonal_values = np.arange(no_users)
         rng.shuffle(diagonal_values)
@@ -210,8 +226,16 @@ class TestHighestEigenvalues:
         expected = sorted(diagonal_values, key=abs, reverse=True)[:no_eigs]
         assert np.allclose(eigenvalues, expected)
 
-    def test_dense_limit_zero(self, both_types):
-        # The sparse solver is always used when possible.
+    def test_dense_limit_zero(self, both_types, monkeypatch):
+        # GIVEN: a square matrix
+        # WHEN: the dense limit argument is 0
+        # THEN: the sparse notation is used
+
+        def mock_dense_eigvals(*args, **kwargs):
+            raise AssertionError("dense notation should not be used now.")
+        monkeypatch.setattr("friedkin_johnsen.matrix_check.np.linalg.eigvals",
+                            mock_dense_eigvals)
+
         eigenvalues = highest_eigenvalues(both_types(np.diag(range(50))),
                                           no_eigens=3,
                                           dense_limit=0)
@@ -270,6 +294,10 @@ class TestAreMatricesCompatible:
                            adjacency,
                            prejudice,
                            susceptibility):
+        # GIVEN: patchy matrices (some being None)
+        # WHEN: matrices_are_compatible is applied
+        # THEN: every combination of matrices being None is accepted
+
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
@@ -318,6 +346,9 @@ class TestAreMatricesCompatible:
                                            adjacency,
                                            prejudice,
                                            susceptibility):
+        # GIVEN: patchy matrices in higher dimensions (some being None)
+        # WHEN: matrices_are_compatible is applied
+        # THEN: every combination of matrices being None is accepted
 
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
@@ -350,10 +381,13 @@ class TestAreMatricesCompatible:
                                      adjacency,
                                      prejudice,
                                      susceptibility):
+        # GIVEN: compatible matrices
+        # WHEN: matrices_are_compatible is applied
+        # THEN: returns True
+
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
-            if matrices_list[i] is not None:
-                matrices_list[i] = np.array(matrices_list[i])
+            matrices_list[i] = np.array(matrices_list[i])
         assert matrices_are_compatible(*matrices_list)
 
     @pytest.mark.parametrize("adjacency, prejudice, susceptibility", [
@@ -361,7 +395,10 @@ class TestAreMatricesCompatible:
         (None, [[1, 2], [3, 4]], None),
         (None, None, 123)
     ])
-    def test_wrong_type(self, adjacency, prejudice, susceptibility):
+    def test_raise_if_matrix_not_np_array(self,
+                                          adjacency,
+                                          prejudice,
+                                          susceptibility):
         with pytest.raises(TypeError,
                            match=r".*is of.*type, expected a "
                            "np.ndarray matrix."):
@@ -372,14 +409,19 @@ class TestAreMatricesCompatible:
         ([[1, 2], [3, 4]], None, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
         (None, [[1], [2]], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
     ])
-    def test_incompatible_no_of_users(self,
-                                      adjacency,
-                                      prejudice,
-                                      susceptibility):
+    def test_raise_if_incompatible_no_of_users(self,
+                                               adjacency,
+                                               prejudice,
+                                               susceptibility):
+        # GIVEN: matrices that hint at different number of users
+        # WHEN: matrices_are_compatible is applied
+        # THEN: exception is raised
+
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
                 matrices_list[i] = np.array(matrices_list[i])
+
         with pytest.raises(ValueError,
                            match=r"Input matrices have an "
                            "incompatible numbers of users."):
@@ -389,7 +431,10 @@ class TestAreMatricesCompatible:
         ([[1, 2]], None, None),
         ([[1, 2, 3], [4, 5, 6]], [[1], [2]], None)
     ])
-    def test_adjacency_not_square(self, adjacency, prejudice, susceptibility):
+    def test_raise_if_adjacency_not_square(self,
+                                           adjacency,
+                                           prejudice,
+                                           susceptibility):
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
@@ -403,10 +448,10 @@ class TestAreMatricesCompatible:
         (None, None, [[1, 2]]),
         (None, None, [[1, 2, 3], [4, 5, 6]])
     ])
-    def test_susceptibility_not_square(self,
-                                       adjacency,
-                                       prejudice,
-                                       susceptibility):
+    def test_raise_if_susceptibility_not_square(self,
+                                                adjacency,
+                                                prejudice,
+                                                susceptibility):
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
@@ -420,10 +465,10 @@ class TestAreMatricesCompatible:
         (None, None, [[1, 0], [1, 1]]),
         (None, None, [[1, 1, 0], [0, 1, 0], [0, 0, 1]])
     ])
-    def test_susceptibility_not_diagonal(self,
-                                         adjacency,
-                                         prejudice,
-                                         susceptibility):
+    def test_raise_if_susceptibility_not_diagonal(self,
+                                                  adjacency,
+                                                  prejudice,
+                                                  susceptibility):
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
@@ -437,10 +482,10 @@ class TestAreMatricesCompatible:
         ([[1, 2], [3, 4]], [1, 2, 3], None),
         (None, [[[1], [2]]], [[1, 0], [0, 1]])
     ])
-    def test_prejudice_wrong_dimension(self,
-                                       adjacency,
-                                       prejudice,
-                                       susceptibility):
+    def test_raise_if_prejudice_wrong_dimension(self,
+                                                adjacency,
+                                                prejudice,
+                                                susceptibility):
         matrices_list = [adjacency, prejudice, susceptibility]
         for i in range(len(matrices_list)):
             if matrices_list[i] is not None:
@@ -545,17 +590,22 @@ class TestHasMatrixZeroRow:
         assert has_matrix_zero_row(np.array(vector),
                                    tolerance=tolerance) == has_zero_row
 
-    def test_error_if_wrong_dim(self):
+    def test_raise_if_wrong_dimension(self):
+        # GIVEN: a numpy array with dimension higher than 2
+        # WHEN: has_matrix_zero_row is called
+        # THEN: an error is raised
+
         with pytest.raises(ValueError, match=r".*has unexpected shape."
                            r"*, incompatible with a matrix or a vector."):
             has_matrix_zero_row(np.array([[[0, 0], [0, 0]]]))
+
         with pytest.raises(ValueError, match=r".*has unexpected shape."
                            r"*, incompatible with a matrix or a vector."):
             has_matrix_zero_row(np.array([[[0, 0], [0, 0]], [[1, 2], [3, 4]]]))
 
     @pytest.mark.parametrize("tolerance_type", [None, [], object(), "str",
                                                 3+4j, (), {}])
-    def test_raises_if_param_not_float(self, tolerance_type):
+    def test_raise_if_param_not_float(self, tolerance_type):
         with pytest.raises(TypeError):
             has_matrix_zero_row(matrix=np.array([0, 0]),
                                 tolerance=tolerance_type)
@@ -567,8 +617,3 @@ class TestHasMatrixZeroRow:
                            match="Invalid value of tolerance"):
             has_matrix_zero_row(matrix=np.array([0, 0]),
                                 tolerance=negative_value)
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(["-v",
-                          "--cov=your_package",
-                          "--cov-report=term-missing"]))

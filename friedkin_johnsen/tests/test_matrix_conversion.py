@@ -1,10 +1,8 @@
 import pytest
-import sys
 import numpy as np
+
 from ..matrix_conversion import to_array
 from ..matrix_conversion import to_2D_matrix
-
-# --------
 
 
 class TestToArray:
@@ -19,7 +17,7 @@ class TestToArray:
          ([1], np.array([1], dtype=float)),
          ("-1", np.array(-1, dtype=float)),
          ((np.pi), np.array(np.pi, dtype=float)),
-         (True, np.array(1, dtype=float)),
+         (True, np.array(1, dtype=float))
         ])
     def test_0_dimensional(self, input_array_like, expected_array):
         assert np.allclose(to_array(input_array_like), expected_array)
@@ -57,7 +55,7 @@ class TestToArray:
          ([[[]]], [[[]]]),
          ([[[], []], [[], []]], [[[], []], [[], []]]),
          ("[()]", [()]),
-         ("[[[[]]]]", [[[[]]]]),
+         ("[[[[]]]]", [[[[]]]])
         ])
     def test_empty_structures(self, input_array_like, expected_array):
         assert np.allclose(to_array(input_array_like),
@@ -80,9 +78,9 @@ class TestToArray:
          "np.inf",
          "[1,2,3-4]",
          "np.sin(1)",
-         "[np.sin(1), np.cos(1)]",
+         "[np.sin(1), np.cos(1)]"
          ])
-    def test_error_string_to_interpret(self, string_input):
+    def test_raise_if_string_to_interpret(self, string_input):
         with pytest.raises(ValueError,
                            match=r"String '.*' contains invalid "
                            "expression that might need evaluation.\n.*"):
@@ -92,9 +90,9 @@ class TestToArray:
          "0)",
          "[2, 3}",
          "[1, 2, 3",
-         "(1",
+         "(1"
          ])
-    def test_error_syntax_string_(self, string_input):
+    def test_raise_if_syntax_string_(self, string_input):
         with pytest.raises(SyntaxError,
                            match=r"String '.*' contains a syntax error "
                            "that invalidates the input.\n.*"):
@@ -105,7 +103,7 @@ class TestToArray:
         [1, 2, [[], []]],
         [1, 2, (3, 4)]
         ])
-    def test_error_not_convertible(self, not_array_like_input):
+    def test_raise_if_not_convertible(self, not_array_like_input):
         with pytest.raises(ValueError, match=r".*cannot "
                            r"be converted to a matrix.\n.*"):
             to_array(not_array_like_input)
@@ -115,12 +113,12 @@ class TestToArray:
          {1, 2, 3},
          {1: "a", 2: "b"}
          ])
-    def test_error_not_convertible_to_float(self, not_floating_point_input):
+    def test_raise_if_not_convertible_to_float(self, not_floating_point_input):
         with pytest.raises(TypeError, match=r".*cannot "
                            r"be converted to floating-point.\n.*"):
             to_array(not_floating_point_input)
 
-    def test_error_complex_numbers(self):
+    def test_raise_if_complex_numbers(self):
         with pytest.raises(TypeError):
             to_array([1, 2, 3+4j])
         with pytest.raises(TypeError):
@@ -128,7 +126,7 @@ class TestToArray:
         with pytest.raises(TypeError):
             to_array(np.array([1, 2, 3], dtype=complex))
 
-    def test_error_nan_or_inf(self):
+    def test_raise_if_nan_or_inf(self):
         with pytest.raises(ValueError,
                            match=r".*contains NaN or infinite values."):
             to_array([np.nan])
@@ -189,13 +187,8 @@ class TestTo2DMatrix:
         [[[1, 2], [3, 4]]],
         [[[0, 0], [0, 0]], [[1, 2], [3, 4]]]
     ])
-    def test_error_if_not_2_dimensional(self, input_array_like):
+    def test_raise_if_if_not_2_dimensional(self, input_array_like):
         with pytest.raises(ValueError,
                            match=r".* expected a matrix of dimension "
                            "equal or lower than two.*"):
             to_2D_matrix(np.array(input_array_like))
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-        ["-v", "--cov=your_package", "--cov-report=term-missing"]))

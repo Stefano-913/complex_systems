@@ -1,7 +1,7 @@
-import pytest
-import sys
-import numpy as np
 import json
+
+import pytest
+import numpy as np
 
 from ..load_matrices_from_files import (load_matrix_from_csv,
                                         load_matrix_from_json,
@@ -26,7 +26,7 @@ class TestFileLoading:
         assert np.allclose(basic_func(fn.name, relative_path=str(fn.parent)),
                            [[1, 2], [3, 4]])
 
-    def test_invalid_path(self, tmp_path_factory):
+    def test_raise_if_invalid_path(self, tmp_path_factory):
         # GIVEN: a function wrapped by the decorator file_loading.
         # WHEN: the wrapped function is called with an invalid file path.
         # THEN: a FileNotFoundError is raised before the function is executed.
@@ -45,7 +45,7 @@ class TestFileLoading:
                            match=r"wrong_directory.* does not exist."):
             never_exec_func(fn.name, relative_path="wrong_directory")
 
-    def test_empty_file(self, tmp_path_factory):
+    def test_raise_if_empty_file(self, tmp_path_factory):
         # GIVEN: a function wrapped by the decorator file_loading.
         # WHEN: the wrapped function is called with a file path
         #       to an empty file.
@@ -61,7 +61,7 @@ class TestFileLoading:
                            match=f"{fn} is empty."):
             never_exec_func(fn.name, relative_path=str(fn.parent))
 
-    def test_empty_array(self, tmp_path_factory):
+    def test_raise_if_empty_array(self, tmp_path_factory):
         # GIVEN: a function wrapped by the decorator file_loading.
         # WHEN: the wrapped function is called with a file path
         #       to a file containing an empty array.
@@ -78,6 +78,10 @@ class TestFileLoading:
             empty_array(fn.name, relative_path=str(fn.parent))
 
     def test_value_error_gets_caught(self, tmp_path):
+        # GIVEN: a function wrapped by the decorator file_loading.
+        # WHEN: the wrapped function raises a ValueError.
+        # THEN: the error is caught.
+
         fn = tmp_path / "matrix.csv"
         np.savetxt(fn, np.array([[1, 2], [3, 4]]), delimiter=",")
 
@@ -91,6 +95,10 @@ class TestFileLoading:
             raise_value_error(fn.name, relative_path=str(tmp_path))
 
     def test_key_error_gets_caught(self, tmp_path):
+        # GIVEN: a function wrapped by the decorator file_loading.
+        # WHEN: the wrapped function raises a KeyError.
+        # THEN: the error is caught.
+
         fn = tmp_path / "matrix.csv"
         np.savetxt(fn, np.array([[1, 2], [3, 4]]), delimiter=",")
 
@@ -105,11 +113,11 @@ class TestFileLoading:
                            "raised by wrapped function'"):
             raise_key_error(fn.name, relative_path=str(tmp_path))
 
-    def test_error_propagates_unwrapped(self, tmp_path):
+    def test_other_errors_propagate_unwrapped(self, tmp_path):
         # GIVEN: a function wrapped by the decorator file_loading.
-        # WHEN: the wrapped function raises an error.
-        # THEN: the error is propagated as is, without being wrapped
-        #       in a ValueError.
+        # WHEN: the wrapped function raises an error different than
+        #       KeyError or ValueError.
+        # THEN: the error is propagated as is.
 
         fn = tmp_path / "matrix.csv"
         np.savetxt(fn, np.array([[1, 2], [3, 4]]), delimiter=",")
@@ -118,7 +126,8 @@ class TestFileLoading:
         def raise_attribute_error(unused_file_path):
             raise AttributeError("error raised by wrapped function")
 
-        with pytest.raises(AttributeError):
+        with pytest.raises(AttributeError,
+                           match="error raised by wrapped function"):
             raise_attribute_error(fn.name, relative_path=str(tmp_path))
 
     def test_nested_function_error_propagates_unwrapped(self, tmp_path):
@@ -139,7 +148,8 @@ class TestFileLoading:
             g()
             return np.array([[1, 2], [3, 4]])
 
-        with pytest.raises(AttributeError, ):
+        with pytest.raises(AttributeError,
+                           match="error raised by nested function"):
             f(fn.name, relative_path=str(tmp_path))
 
     def test_nested_function_keyerror_gets_wrapped(self, tmp_path):
@@ -186,6 +196,15 @@ def matrix_to_csv(tmp_path_factory, matrix):
 
 
 class TestMatrixFromCSV:
+    """ The testing of expected behaviour generally follows the following
+        GIVEN-WHEN-THEN pattern:
+
+        GIVEN:  a .csv file containing an array_like object in a valid format
+        WHEN:   the load_matrix_from_csv() function is called with
+                the file path.
+        THEN:   the function returns a numpy array with the expected shape
+                and values.
+    """
 
     @pytest.mark.parametrize("matrix", [
         [1],
@@ -267,14 +286,13 @@ class TestMatrixFromCSV:
             load_matrix_from_csv("not_exists.csv", relative_path=str(tmp_path))
 
     def test_wrong_csv_directory(self, tmp_path_factory):
-
         fn = tmp_path_factory.mktemp("data") / "exists.csv"
+
         with pytest.raises(FileNotFoundError,
                            match="wrong_dir/exists.csv does not exist."):
             load_matrix_from_csv(fn.name, relative_path="wrong_dir")
 
     def test_empty_csv_file(self, tmp_path):
-
         fn = tmp_path / "empty.csv"
         fn.write_text("")
 
@@ -282,7 +300,6 @@ class TestMatrixFromCSV:
             load_matrix_from_csv(fn.name, relative_path=str(tmp_path))
 
     def test_empty_csv_array(self, tmp_path):
-
         fn = tmp_path / "empty.csv"
         fn.write_text("\n")
 
@@ -291,7 +308,6 @@ class TestMatrixFromCSV:
                 load_matrix_from_csv(fn.name, relative_path=str(tmp_path))
 
     def test_invalid_csv_values(self, tmp_path):
-
         fn = tmp_path / "invalid.csv"
         fn.write_text("1,2,3\n4,invalid,6\n")
         with pytest.raises(ValueError,
@@ -303,16 +319,15 @@ class TestMatrixFromCSV:
         [[1, 2], [3, 4], [5, np.nan]]
         ])
     def test_infinite_csv_values(self, matrix_to_csv):
-
         fn = matrix_to_csv
         with pytest.raises(ValueError,
                            match=r".*contains NaN or infinite values"):
             load_matrix_from_csv(fn)
 
     def test_ragged_csv_matrix(self, tmp_path):
-
         fn = tmp_path / "ragged.csv"
         fn.write_text("1,2,3\n4,5\n")
+
         with pytest.raises(ValueError,
                            match=r"Error in the loading of .*"):
             load_matrix_from_csv(fn.name, relative_path=str(tmp_path))
@@ -467,28 +482,28 @@ class TestMatrixFromJSON:
         assert np.allclose(load_matrix_from_json(matrix_to_dict_json),
                            np.array(expected_result))
 
-    def test_missing_json_file(self, tmp_path):
+    def test_raise_if_missing_json_file(self, tmp_path):
 
         with pytest.raises(FileNotFoundError,
                            match=r".*not_exists.json does not exist."):
             load_matrix_from_json("not_exists.json",
                                   relative_path=str(tmp_path))
 
-    def test_wrong_json_directory(self, tmp_path_factory):
+    def test_raise_if_wrong_json_directory(self, tmp_path_factory):
 
         fn = tmp_path_factory.mktemp("data") / "exists.json"
         with pytest.raises(FileNotFoundError,
                            match="wrong_dir/exists.json does not exist."):
             load_matrix_from_json(fn.name, relative_path="wrong_dir")
 
-    def test_empty_json_file(self, tmp_path):
+    def test_raise_if_empty_json_file(self, tmp_path):
 
         fn = tmp_path / "empty.json"
         fn.write_text("")
         with pytest.raises(ValueError, match=r".*is empty"):
             load_matrix_from_json(fn.name, relative_path=str(tmp_path))
 
-    def test_empty_array(self, tmp_path):
+    def test_raise_if_empty_array(self, tmp_path):
 
         fn = tmp_path / "empty.json"
         fn.write_text("[]")
@@ -496,7 +511,7 @@ class TestMatrixFromJSON:
         with pytest.raises(ValueError, match=r".*contains no data"):
             load_matrix_from_json(fn.name, relative_path=str(tmp_path))
 
-    def test_invalid_json_values(self, item_to_json):
+    def test_raise_if_invalid_json_values(self, item_to_json):
 
         fn = item_to_json({
                 "matrix_name": "susceptibility",
@@ -517,14 +532,14 @@ class TestMatrixFromJSON:
         [[1, 2], [3, 4], [5, np.nan]],
         [[1, 2], [3, 4], [5, None]]
         ])
-    def test_infinite_values_json(self, item_to_json, matrix):
+    def test_raise_if_infinite_values_json(self, item_to_json, matrix):
 
         fn = item_to_json(matrix)
         with pytest.raises(ValueError,
                            match=r".*contains NaN or infinite values"):
             load_matrix_from_json(fn)
 
-    def test_ragged_json_matrix(self, item_to_json):
+    def test_raise_if_ragged_json_matrix(self, item_to_json):
 
         fn = item_to_json({
                 "matrix_name": "susceptibility",
@@ -535,7 +550,7 @@ class TestMatrixFromJSON:
                            match=r".*cannot be converted to a matrix"):
             load_matrix_from_json(fn)
 
-    def test_wrong_key(self, item_to_json):
+    def test_raise_if_wrong_key(self, item_to_json):
 
         fn = item_to_json({
                 "matrix_name": "susceptibility",
@@ -551,7 +566,7 @@ class TestMatrixFromJSON:
             "[1, 2.71, 1.11, -4, 2.0]",
             "[[1], [2], [3]]",
             ])
-    def test_error_string_from_json(self,  matrix_to_list_json):
+    def test_raise_if_error_string_from_json(self,  matrix_to_list_json):
 
         with pytest.raises(ValueError,
                            match=r"The data in .* must be either in list or "
@@ -613,8 +628,3 @@ class TestLoadInputMatrices:
 
         with pytest.raises(ValueError, match=r".*is without extension."):
             load_matrix_from_file(fn.name, relative_path=fn.parent)
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))

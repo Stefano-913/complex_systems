@@ -1,5 +1,4 @@
 import pytest
-import sys
 import networkx as nx
 import numpy as np
 import scipy.sparse as sp
@@ -27,12 +26,18 @@ def dia_array_equal(array_a: sp.dia_array, array_b: sp.dia_array) -> bool:
             and np.allclose(array_a.data, array_b.data))
 
 
-def mean_row_half_difference(matrix: sp.csr_array):
+def mean_row_half_difference(matrix: sp.csr_array) -> float:
+    """ Calculates the mean half-difference of all the rows of a csr_array.
+        The function assumes every row not to be empty.
+        This test of spread has been chosen for its simplicity in samples
+        with few items.
+    """
     half_differences = []
 
     for i in range(matrix.shape[0]):
         row_values = matrix.data[matrix.indptr[i]:matrix.indptr[i + 1]]
         half_differences.append((row_values.max() - row_values.min()) / 2)
+
     return sum(half_differences) / len(half_differences)
 
 # -----
@@ -117,9 +122,11 @@ class TestAdjacencyMatrix:
     ])
     def test_weight_values_clamped(self, weights_variability):
 
-        matrix = build_adjacency_matrix(nodes=10_000,
-                                        weights_variability=weights_variability,
-                                        seed=1)
+        matrix = build_adjacency_matrix(
+            nodes=10_000,
+            weights_variability=weights_variability,
+            seed=1
+            )
         assert (matrix.max() <= 1 and matrix.min() >= 0)
 
     def test_low_weights_variability(self):
@@ -153,6 +160,10 @@ class TestAdjacencyMatrix:
                                         weights_variability=0,
                                         min_edge_weight=min_edge_weight,
                                         seed=1)
+        # GIVEN: a randomly generated adjacency graph
+        # THEN: it should be strongly connected even when considering
+        #       only connections above a minimum edge weight.
+
         # "effective_graph" verifies connectivity via actual influence
         # rather than edges alone, which is more relevant to the model
         matrix = nx.DiGraph(matrix)
@@ -207,22 +218,25 @@ class TestAdjacencyMatrix:
 
         assert not csr_array_equal(matrix_a, matrix_b)
 
-    def test_runtimeerror(self, monkeypatch):
-        # A patch of the 'connected_watts_strogatz_graph', so that we simulate
+    def test_handle_runtimeerror(self, monkeypatch):
+        # GIVEN: the 'connected_watts_strogatz_graph' function
+        # WHEN: it throws RuntimeError because it fails to generate a
+        #       connected graph
+        # THEN: the exception is caught
+
+        # The 'connected_watts_strogatz_graph' is patched as to simulate
         # the scenario in which it fails to generate a connected graph in the
         # given tries without having to rely on rng-fishing for testing.
 
         def raise_networkx_error(*args, **kwargs):
             raise nx.NetworkXError
 
-        monkeypatch.setattr(
-            "friedkin_johnsen.build_rng_matrices."
-            "nx.connected_watts_strogatz_graph",
-            raise_networkx_error)
+        monkeypatch.setattr("friedkin_johnsen.build_rng_matrices."
+                            "nx.connected_watts_strogatz_graph",
+                            raise_networkx_error)
 
-        with pytest.raises(RuntimeError,
-                           match="Could not generate a connected graph "
-                           "after 1 tries"):
+        with pytest.raises(RuntimeError, match="Could not generate a "
+                           "connected graph after 1 tries"):
             build_adjacency_matrix(mean_node_degree=2,
                                    prob_rewire_edge=1,
                                    tries=1,
@@ -254,6 +268,7 @@ class TestPrejudiceMatrix:
                               nodes,
                               mean_prejudice,
                               std_prejudice):
+
         matrix = build_prejudice_matrix(
             nodes=nodes,
             mean_prejudice=mean_prejudice,
@@ -277,10 +292,11 @@ class TestPrejudiceMatrix:
         (5, 0.01)
     ])
     def test_prejudice_values_clamped(self, mean_prejudice, std_prejudice):
-        matrix = build_prejudice_matrix(
-            nodes=10000, mean_prejudice=mean_prejudice,
-            std_prejudice=std_prejudice, seed=1
-        )
+        matrix = build_prejudice_matrix(nodes=10000,
+                                        mean_prejudice=mean_prejudice,
+                                        std_prejudice=std_prejudice,
+                                        seed=1)
+
         assert (matrix.max() <= 1 and matrix.min() >= 0)
 
     @pytest.mark.parametrize("mean_prejudice, std_prejudice", [
@@ -293,13 +309,18 @@ class TestPrejudiceMatrix:
     def test_prejudice_values_normally_distributed(self,
                                                    mean_prejudice,
                                                    std_prejudice):
-        # The standard deviations were chosen so that the clamping of the
-        # values in (0, 1) started at a 3σ distance and so the truncation
-        # statistically irrelevant.
-        matrix = build_prejudice_matrix(
-            nodes=10000, mean_prejudice=mean_prejudice,
-            std_prejudice=std_prejudice, seed=1
-        )
+        # GIVEN: a randomly generated prejudice matrix
+        # THEN: its prejudice values are distributed normally
+        #       with respect to the given parameters.
+
+        # (the standard deviations were chosen so that the clamping of the
+        # values to [0, 1] started at a 3σ distance and the truncation
+        # would be statistically irrelevant for the hypothesis testing).
+
+        matrix = build_prejudice_matrix(nodes=10000,
+                                        mean_prejudice=mean_prejudice,
+                                        std_prejudice=std_prejudice,
+                                        seed=1)
         values = matrix.ravel()
         z_values = (values - mean_prejudice) / std_prejudice
         statistic, p_value = kstest(z_values, 'norm')
@@ -355,6 +376,7 @@ class TestSusceptibilityMatrix:
                                    nodes,
                                    mean_susceptibility,
                                    std_susceptibility):
+
         matrix = build_susceptibility_matrix(
             nodes=nodes,
             mean_susceptibility=mean_susceptibility,
@@ -369,7 +391,7 @@ class TestSusceptibilityMatrix:
             assert matrix.shape == (nodes, nodes)
 
         with subtests.test(msg="is diagonal"):
-            # triangular matrices above and below the diagonal are empty
+            # triangular sections above and below the diagonal are empty
             assert (sp.triu(matrix, k=1).nnz == 0 and
                     sp.tril(matrix, k=-1).nnz == 0)
 
@@ -385,9 +407,15 @@ class TestSusceptibilityMatrix:
     def test_susceptibility_values_clamped(self,
                                            mean_susceptibility,
                                            std_susceptibility):
+        # GIVEN: a randomly generated prejudice matrix
+        # THEN: its prejudice values are distributed normally
+        #       with respect to the given parameters.
+
         matrix = build_susceptibility_matrix(
-            nodes=10000, mean_susceptibility=mean_susceptibility,
-            std_susceptibility=std_susceptibility, seed=1
+            nodes=10000,
+            mean_susceptibility=mean_susceptibility,
+            std_susceptibility=std_susceptibility,
+            seed=1
         )
         assert (matrix.tocsr().max() <= 1 and matrix.tocsr().min() >= 0)
 
@@ -401,9 +429,14 @@ class TestSusceptibilityMatrix:
     def test_susceptibility_values_normally_distributed(self,
                                                         mean_susceptibility,
                                                         std_susceptibility):
-        # The standard deviations were chosen so that the clamping of the
-        # values in (0, 1) started at a 3σ distance and so the truncation
-        # statistically irrelevant.
+        # GIVEN: a randomly generated adjacency matrix
+        # THEN: its susceptibility values are distributed normally
+        #       with respect to the given parameters.
+
+        # (the standard deviations were chosen so that the clamping of the
+        # values to [0, 1] started at a 3σ distance and so the truncation
+        # would be statistically irrelevant.)
+
         matrix = build_susceptibility_matrix(
             nodes=10000, mean_susceptibility=mean_susceptibility,
             std_susceptibility=std_susceptibility, seed=1
@@ -443,19 +476,22 @@ class TestCheckNodes:
 
     @pytest.mark.parametrize("nodes", [None, 4.5, [], object(), "str",
                                        3+4j, (), {}])
-    def test_raises_if_not_int(self, nodes):
+    def test_raise_if_not_int(self, nodes):
+
         with pytest.raises(TypeError,
                            match="Invalid type for number of nodes"):
             build_adjacency_matrix(nodes=nodes)
+
+    # ---
 
     @pytest.mark.parametrize("nodes, mean_node_degree", [
         (2, 2),
         (4, 5),
         (-12, 11)
     ])
-    def test_raises_if_incompatible_mean_node_degree(self,
-                                                     nodes,
-                                                     mean_node_degree):
+    def test_raise_if_incompatible_with_mean_node_degree(self,
+                                                         nodes,
+                                                         mean_node_degree):
         with pytest.raises(ValueError,
                            match=r"Invalid number of nodes: .*"
                            "Expected integer number higher than mean node "
@@ -463,8 +499,11 @@ class TestCheckNodes:
             check_nodes(nodes=nodes,
                         mean_node_degree=mean_node_degree)
 
+    # ---
+
     @pytest.mark.parametrize("nodes", [2, 1, 0, -1, -5])
-    def test_raises_if_lower_than_3(self, nodes):
+    def test_raise_if_lower_than_3(self, nodes):
+
         with pytest.raises(ValueError,
                            match=r"Invalid number of nodes.*"
                            "Expected positive integer number "
@@ -476,12 +515,12 @@ class TestCheckSeed:
 
     @pytest.mark.parametrize("seed", [4.5, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_not_int_or_none(self, seed):
+    def test_raise_if_not_int_or_none(self, seed):
         with pytest.raises(TypeError, match="Invalid type for input seed"):
             check_seed(seed=seed)
 
     @pytest.mark.parametrize("seed", [-10, -5, -1])
-    def test_raises_if_negative(self, seed):
+    def test_raise_if_negative(self, seed):
         with pytest.raises(ValueError, match="Invalid input seed"):
             check_seed(seed=seed)
 
@@ -493,51 +532,70 @@ class TestCheckAdjacencyInput:
     ])
     @pytest.mark.parametrize("type", [None, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_param_not_float(self, input, type):
+    def test_raise_if_param_not_float(self, input, type):
+
         with pytest.raises(TypeError,
                            match=r"Invalid .* floating.*"):
             build_adjacency_matrix(**{input: type})
+
+    # ---
 
     @pytest.mark.parametrize("input", [
         "mean_node_degree", "tries"
     ])
     @pytest.mark.parametrize("type", [None, 4.5, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_param_not_int(self, input, type):
+    def test_raise_if_param_not_int(self, input, type):
+
         with pytest.raises(TypeError,
                            match=r"Invalid .* integer .*"):
             build_adjacency_matrix(**{input: type})
 
+    # ---
+
     @pytest.mark.parametrize("value", [-1, 0, 1])
-    def test_raises_if_mean_node_degree_lower_than_2(self, value):
+    def test_raise_if_mean_node_degree_lower_than_2(self, value):
+
         with pytest.raises(ValueError,
                            match=r"Invalid mean node degree value:.*"
                            "Expected integer number higher or equal than 2."):
             build_adjacency_matrix(mean_node_degree=value)
 
+    # ---
+
     @pytest.mark.parametrize("prob_rewire_edge", [-1, -0.5, 1.1, 10])
-    def test_raises_for_invalid_prob_rewire_edge(self, prob_rewire_edge):
+    def test_raise_for_invalid_prob_rewire_edge(self, prob_rewire_edge):
         # It should be comprised in the [0,1] interval
+
         with pytest.raises(ValueError,
                            match="Invalid probability of edge rewiring"):
             build_adjacency_matrix(prob_rewire_edge=prob_rewire_edge)
 
+    # ---
+
     @pytest.mark.parametrize("tries", [-10, -1, 0])
-    def test_raises_if_tries_lower_than_zero(self, tries):
+    def test_raise_if_tries_lower_than_zero(self, tries):
+
         with pytest.raises(ValueError,
                            match="Invalid input 'number of tries'"):
             build_adjacency_matrix(tries=tries)
 
+    # ---
+
     @pytest.mark.parametrize("weights_variability", [-1, -0.5, -0.1])
     def test_warns_if_negative_weights_variability(self, weights_variability):
+
         with pytest.warns(UserWarning,
                           match="Invalid value for variability "
                           r"of edge weight:.* During process, the value "
                           "will be assumed to be 0."):
             build_adjacency_matrix(weights_variability=weights_variability)
 
+    # ---
+
     @pytest.mark.parametrize("min_edge_weight", [-1, -0.5, -0.1,])
     def test_warns_if_negative_min_edge_weight(self, min_edge_weight):
+
         with pytest.warns(UserWarning,
                           match="Invalid value for minimum "
                           r"edge weight:.*During process, the value "
@@ -634,33 +692,37 @@ class TestCheckAdjacencyInput:
 
 class TestCheckPrejudiceInput:
 
-    @pytest.mark.parametrize("input", [
-        "mean_prejudice", "std_prejudice"
-    ])
+    @pytest.mark.parametrize("input", ["mean_prejudice", "std_prejudice"])
     @pytest.mark.parametrize("type", [None, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_param_not_float(self, input, type):
+    def test_raise_if_param_not_float(self, input, type):
         with pytest.raises(TypeError,
                            match=r"Invalid .* floating.*"):
             build_prejudice_matrix(**{input: type})
 
-    @pytest.mark.parametrize("input", [
-        "no_of_topics"
-    ])
+    # ---
+
+    @pytest.mark.parametrize("input", ["no_of_topics"])
     @pytest.mark.parametrize("type", [None, 4.5, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_param_not_int(self, input, type):
+    def test_raise_if_param_not_int(self, input, type):
         with pytest.raises(TypeError,
                            match=r"Invalid .* integer .*"):
             build_prejudice_matrix(**{input: type})
 
+    # ---
+
     @pytest.mark.parametrize("no_of_topics", [-5, -1, 0])
-    def test_raises_if_no_of_topics_lower_than_1(self, no_of_topics):
+    def test_raise_if_no_of_topics_lower_than_1(self, no_of_topics):
+
         with pytest.raises(ValueError, match="Invalid number of topics"):
             build_prejudice_matrix(no_of_topics=no_of_topics)
 
+    # ---
+
     @pytest.mark.parametrize("std_prejudice", [-5, -1, -0.5, -0.001])
     def test_if_negative_std_prejudice(self, std_prejudice):
+
         with pytest.raises(ValueError,
                            match="Invalid standard deviation of "
                            "prejudice value"):
@@ -674,19 +736,18 @@ class TestCheckSusceptibilityInput:
     ])
     @pytest.mark.parametrize("type", [None, [], object(), "str",
                                       3+4j, (), {}])
-    def test_raises_if_param_not_float(self, input, type):
+    def test_raise_if_param_not_float(self, input, type):
+
         with pytest.raises(TypeError,
                            match=r"Invalid .* floating.*"):
             build_susceptibility_matrix(**{input: type})
 
+    # ---
+
     @pytest.mark.parametrize("std_susceptibility", [-5, -1, -0.5, -0.001])
-    def test_raises_if_negative_std_susceptibility(self, std_susceptibility):
+    def test_raise_if_negative_std_susceptibility(self, std_susceptibility):
+
         with pytest.raises(ValueError,
                            match="Invalid standard deviation of "
                            "susceptibility value"):
             build_susceptibility_matrix(std_susceptibility=std_susceptibility)
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))

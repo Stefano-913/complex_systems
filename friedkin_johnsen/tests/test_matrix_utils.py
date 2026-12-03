@@ -1,6 +1,6 @@
 import pytest
-import sys
 import numpy as np
+
 from ..matrix_utils import (make_adjacency_matrix_stochastic,
                             normalize_prejudice_matrix,
                             normalize_susceptibility_diagonal)
@@ -31,7 +31,7 @@ class TestNormalizeAdjacencyMatrix:
         [[0, 0, 0, 0], [1/6, 1/6, 1/3, 1/3],
          [0.1, 0.4, 0.4, 0.1], [1/4, 1/4, 1/4, 1/4]]
     ])
-    def test_raises_zero_row(self, matrix):
+    def test_raises_if_zero_row(self, matrix):
         with pytest.raises(ValueError,
                            match="Adjacency matrix is impossible "
                            "to render stochastic"):
@@ -42,7 +42,7 @@ class TestNormalizeAdjacencyMatrix:
         [["1", "2"], ["3", "4"]],
         [[None, 2], [3, 4]]
     ])
-    def test_raises_not_float_dtype(self, matrix):
+    def test_raises_if_not_float_dtype(self, matrix):
         with pytest.raises(ValueError,
                            match="Expected np.array of floating "
                            "point numbers"):
@@ -53,7 +53,7 @@ class TestNormalizeAdjacencyMatrix:
         [[1], [2]],
         [[1], [0], [0]], [[0], [0], [1]]
     ])
-    def test_raises_matrix_not_square(self, matrix):
+    def test_raises_if_matrix_not_square(self, matrix):
         with pytest.raises(ValueError, match="Expected square matrix"):
             make_adjacency_matrix_stochastic(np.array(matrix, dtype=float))
 
@@ -61,7 +61,7 @@ class TestNormalizeAdjacencyMatrix:
         ([[-1, 1], [1, -1]], [[0.5, 0.5], [0.5, 0.5]]),
         ([[0.9, 0.1], [0, -0.01]], [[0.9, 0.1], [0, 1]])
     ])
-    def test_flip_negative_values(self, matrix, expected_result):
+    def test_flip_if_negative_values(self, matrix, expected_result):
         matrix = np.array(matrix, dtype=float)
         with pytest.warns(UserWarning, match=r"Some negative values were "
                           "detected in the input.*"):
@@ -126,7 +126,7 @@ class TestNormalizePrejudiceMatrix:
         [["1", "2"], ["3", "4"]],
         [[None, 2], [3, 4]]
     ])
-    def test_raises_not_float_dtype(self, matrix):
+    def test_raises_if_not_float_dtype(self, matrix):
         with pytest.raises(ValueError,
                            match="Expected np.array of floating "
                            "point numbers"):
@@ -211,7 +211,7 @@ class TestNormalizeSusceptibilityMatrix:
         [["1", "2"], ["3", "4"]],
         [[None, 2], [3, 4]]
     ])
-    def test_raises_not_float_dtype(self, matrix):
+    def test_raises_if_not_float_dtype(self, matrix):
         with pytest.raises(ValueError,
                            match="Expected np.array of floating "
                            "point numbers"):
@@ -222,7 +222,7 @@ class TestNormalizeSusceptibilityMatrix:
         [[1], [2]],
         [[1], [0], [0]], [[0], [0], [1]]
     ])
-    def test_raises_matrix_not_square(self, matrix):
+    def test_raises_if_matrix_not_square(self, matrix):
         with pytest.raises(ValueError, match="Expected square matrix"):
             normalize_susceptibility_diagonal(np.array(matrix, dtype=float))
 
@@ -231,12 +231,6 @@ class TestNormalizeSusceptibilityMatrix:
         [[1, 0, 1], [0, 1, 0], [0, 0, 1]],
         [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 1, 1]]
     ])
-    def test_raises_not_diagonal(self, matrix):
+    def test_raises_if_not_diagonal(self, matrix):
         with pytest.raises(ValueError, match="Expected a diagonal matrix."):
             normalize_susceptibility_diagonal(np.array(matrix, dtype=float))
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-        ["-s", "-v",  "--cov=your_package", "--cov-report=term-missing"
-         ]))
