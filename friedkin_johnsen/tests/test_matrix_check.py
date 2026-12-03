@@ -2,13 +2,13 @@ import pytest
 import numpy as np
 from scipy.sparse import csr_array
 
-from ..matrix_check import (matrix_is_2D,
-                            is_square_matrix,
-                            get_number_of_users,
-                            is_matrix_diag,
-                            highest_eigenvalues,
-                            matrices_are_compatible,
-                            has_matrix_zero_row)
+from ..matrix_funcs.matrix_check import (matrix_is_2D,
+                                         is_square_matrix,
+                                         get_number_of_users,
+                                         is_matrix_diag,
+                                         highest_eigenvalues,
+                                         matrices_are_compatible,
+                                         has_matrix_zero_row)
 
 
 @pytest.fixture(params=[np.array, csr_array], ids=["ndarray", "sparray"])
@@ -159,7 +159,7 @@ class TestHighestEigenvalues:
         # To check that it doesn't use the sparse version, it is invalidated.
         def mock_sparse_eigs(*args, **kwargs):
             raise AssertionError("sparse notation should not be used now.")
-        monkeypatch.setattr("friedkin_johnsen.matrix_check.linalg.eigs",
+        monkeypatch.setattr("friedkin_johnsen.matrix_funcs.matrix_check.linalg.eigs",
                             mock_sparse_eigs)
 
         diagonal_values = range(no_users)
@@ -188,7 +188,7 @@ class TestHighestEigenvalues:
 
         def mock_dense_eigvals(*args, **kwargs):
             raise AssertionError("dense notation should not be used now.")
-        monkeypatch.setattr("friedkin_johnsen.matrix_check.np.linalg.eigvals",
+        monkeypatch.setattr("friedkin_johnsen.matrix_funcs.matrix_check.np.linalg.eigvals",
                             mock_dense_eigvals)
 
         diagonal_values = range(no_users)
@@ -233,7 +233,7 @@ class TestHighestEigenvalues:
 
         def mock_dense_eigvals(*args, **kwargs):
             raise AssertionError("dense notation should not be used now.")
-        monkeypatch.setattr("friedkin_johnsen.matrix_check.np.linalg.eigvals",
+        monkeypatch.setattr("friedkin_johnsen.matrix_funcs.matrix_check.np.linalg.eigvals",
                             mock_dense_eigvals)
 
         eigenvalues = highest_eigenvalues(both_types(np.diag(range(50))),

@@ -5,10 +5,11 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.stats import kstest
 
-from ..build_rng_matrices import (build_adjacency_matrix,
-                                  build_prejudice_matrix,
-                                  build_susceptibility_matrix,
-                                  check_nodes, check_seed)
+from ..matrix_funcs.build_rng_matrices import (build_adjacency_matrix,
+                                               build_prejudice_matrix,
+                                               build_susceptibility_matrix,
+                                               check_nodes,
+                                               check_seed)
 
 
 def csr_array_equal(array_a: sp.csr_array, array_b: sp.csr_array) -> bool:
@@ -231,7 +232,7 @@ class TestAdjacencyMatrix:
         def raise_networkx_error(*args, **kwargs):
             raise nx.NetworkXError
 
-        monkeypatch.setattr("friedkin_johnsen.build_rng_matrices."
+        monkeypatch.setattr("friedkin_johnsen.matrix_funcs.build_rng_matrices."
                             "nx.connected_watts_strogatz_graph",
                             raise_networkx_error)
 

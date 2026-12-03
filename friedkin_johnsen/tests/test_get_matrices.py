@@ -4,10 +4,10 @@ from scipy.sparse import csr_array, dia_array
 import pytest
 import numpy as np
 
-from ..get_matrices import (load_matrices,
-                            load_and_validate_matrices_info,
-                            adjust_matrix_type,
-                            get_matrices)
+from ..matrix_funcs.get_matrices import (load_matrices,
+                                         load_and_validate_matrices_info,
+                                         adjust_matrix_type,
+                                         get_matrices)
 
 from ..handle_config_file import default_config_file, build_config_file
 

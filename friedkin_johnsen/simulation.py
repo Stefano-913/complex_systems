@@ -20,7 +20,7 @@ from functools import partial
 from pathos.multiprocessing import ProcessingPool as Pool
 import numpy as np
 
-from .get_matrices import get_matrices
+from .matrix_funcs.get_matrices import get_matrices
 from .opinion_models.de_groot import DeGrootModel
 from .opinion_models.friedkin_johnsen import FJModel
 

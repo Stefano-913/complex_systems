@@ -23,7 +23,7 @@ from scipy.sparse import csr_array, dia_array, eye_array, linalg
 
 from .base_model import OpinionModel
 from .de_groot import DeGrootModel
-from ..matrix_check import highest_eigenvalues
+from ..matrix_funcs.matrix_check import highest_eigenvalues
 
 
 class FJModel(OpinionModel):

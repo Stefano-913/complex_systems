@@ -7,9 +7,9 @@ from scipy.sparse import csr_array, dia_array
 
 from ...opinion_models.de_groot import DeGrootModel
 from ...opinion_models.friedkin_johnsen import FJModel
-from ...build_rng_matrices import (build_adjacency_matrix,
-                                   build_prejudice_matrix,
-                                   build_susceptibility_matrix)
+from ...matrix_funcs.build_rng_matrices import (build_adjacency_matrix,
+                                                build_prejudice_matrix,
+                                                build_susceptibility_matrix)
 
 
 def rng_model_matrices(no_users, no_of_topics, seed=1, mean_node_degree=None):

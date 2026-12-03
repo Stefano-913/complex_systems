@@ -17,7 +17,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 from scipy.sparse import csr_array
 
-from ..matrix_check import highest_eigenvalues, get_number_of_users
+from ..matrix_funcs.matrix_check import highest_eigenvalues, get_number_of_users
 
 
 class OpinionModel(ABC):

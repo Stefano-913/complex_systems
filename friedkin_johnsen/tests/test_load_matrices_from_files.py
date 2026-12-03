@@ -3,9 +3,10 @@ import json
 import pytest
 import numpy as np
 
-from ..load_matrices_from_files import (load_matrix_from_csv,
-                                        load_matrix_from_json,
-                                        load_matrix_from_file, file_loading)
+from ..matrix_funcs.load_matrices_from_files import (load_matrix_from_csv,
+                                                     load_matrix_from_json,
+                                                     load_matrix_from_file,
+                                                     file_loading)
 
 
 # ----------

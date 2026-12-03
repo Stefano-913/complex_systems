@@ -37,7 +37,7 @@ import numpy as np
 from scipy.sparse import sparray, issparse, linalg, diags
 from itertools import combinations
 
-from .error_messages import truncate_item_for_error
+from ..error_messages import truncate_item_for_error
 
 
 def validate_2d_matrix(return_if_matrix_is_none=None):

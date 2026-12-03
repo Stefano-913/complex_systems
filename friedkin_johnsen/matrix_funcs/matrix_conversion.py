@@ -18,7 +18,7 @@ import ast
 import numpy as np
 import numpy.typing as npt
 
-from .error_messages import item_summary_for_error
+from ..error_messages import item_summary_for_error
 
 
 def to_array(array: str | npt.ArrayLike,

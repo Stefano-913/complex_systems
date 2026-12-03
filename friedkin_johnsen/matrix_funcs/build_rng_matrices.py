@@ -25,7 +25,7 @@ import networkx as nx
 import numpy as np
 from scipy.sparse import diags_array
 
-from .error_messages import item_summary_for_error
+from ..error_messages import item_summary_for_error
 
 
 def check_nodes(nodes, mean_node_degree=None):
