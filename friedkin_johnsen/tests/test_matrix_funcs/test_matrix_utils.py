@@ -1,9 +1,9 @@
 import pytest
 import numpy as np
 
-from ..matrix_funcs.matrix_utils import (make_adjacency_matrix_stochastic,
-                                         normalize_prejudice_matrix,
-                                         normalize_susceptibility_diagonal)
+from ...matrix_funcs.matrix_utils import (make_adjacency_matrix_stochastic,
+                                          normalize_prejudice_matrix,
+                                          normalize_susceptibility_diagonal)
 
 
 class TestNormalizeAdjacencyMatrix:

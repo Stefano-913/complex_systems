@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 
-from ..matrix_funcs.matrix_conversion import to_array, to_2D_matrix
+from ...matrix_funcs.matrix_conversion import to_array, to_2D_matrix
 
 
 class TestToArray:

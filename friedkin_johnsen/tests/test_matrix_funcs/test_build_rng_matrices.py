@@ -5,11 +5,11 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.stats import kstest
 
-from ..matrix_funcs.build_rng_matrices import (build_adjacency_matrix,
-                                               build_prejudice_matrix,
-                                               build_susceptibility_matrix,
-                                               check_nodes,
-                                               check_seed)
+from ...matrix_funcs.build_rng_matrices import (build_adjacency_matrix,
+                                                build_prejudice_matrix,
+                                                build_susceptibility_matrix,
+                                                check_nodes,
+                                                check_seed)
 
 
 def csr_array_equal(array_a: sp.csr_array, array_b: sp.csr_array) -> bool:
