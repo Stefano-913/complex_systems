@@ -35,7 +35,7 @@ setup(
     MODULE_NAME: [],
   },
   include_package_data=True,
-  platforms='any',
+  platforms=['Linux'],
   classifiers=[
     'Natural Language :: English',
     'Operating System :: POSIX',
