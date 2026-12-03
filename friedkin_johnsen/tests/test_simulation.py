@@ -1,10 +1,11 @@
-import sys
 from pathlib import Path
+from itertools import combinations
+
 import numpy as np
 import pytest
 from pytest import fixture
-from itertools import combinations
 from scipy.sparse import csr_array, dia_array
+
 from ..simulation import run_simulation, run_simulations_parallel
 from .test_get_matrices import simulate_config_file
 
@@ -51,6 +52,11 @@ class TestRunSimulation:
                                                    susceptibility,
                                                    tolerance,
                                                    expected_model):
+        # GIVEN: the susceptibility matrix's values and the tolerance
+        # WHEN: when the simulation is ran
+        # THEN: the model used is chosen according to the compatibility
+        #       between susceptibility and a vector full of 1's
+        #       according to given tolerance
 
         def mock_get_matrices(config_file, directory):
             return {"adjacency": csr_array([[0, 1], [1, 0]]),
@@ -69,6 +75,10 @@ class TestRunSimulation:
         assert model == expected_model
 
     def test_correct_simulation_result(self, tmp_path, matrix_dict):
+        # GIVEN: the sample matrices in "matrix_dict"
+        # WHEN: the model is evolved through 'run_simulation'
+        # THEN: both the first step and the limit solution are correct
+
         simulate_config_file(tmp_path=tmp_path,
                              matrix_dict=matrix_dict,
                              no_of_nodes=3,
@@ -93,6 +103,11 @@ class TestRunSimulation:
                            [0.134065, 0.550463, 0.790187])
 
     def test_correct_degroot_simulation(self, tmp_path, matrix_dict):
+        # GIVEN: the sample matrices in "matrix_dict" with susceptibility
+        #       changed to only be comprised of '1's
+        # WHEN: the model is evolved through 'run_simulation'
+        # THEN: both the first step and the limit solution are correct
+
         matrix_dict["susceptibility"] = "[[1,0,0],[0,1,0],[0,0,1]]"
         simulate_config_file(tmp_path=tmp_path,
                              matrix_dict=matrix_dict,
@@ -109,11 +124,16 @@ class TestRunSimulation:
             )
 
         last_opinion = run_simulation(config_file="file.json",
-                              directory=config_directory)
+                                      directory=config_directory)
         assert np.allclose(last_opinion[max(last_opinion)].flatten(),
                            [0.53846]*3)
 
     def test_snapshot_frequency(self, tmp_path, matrix_dict):
+        # GIVEN: the sample matrices in "matrix_dict"
+        # WHEN: the model is evolved through 'run_simulation' with
+        #       'snapshot_freq' as an argument
+        # THEN: the simulation's snapshots follow the given frequency
+
         simulate_config_file(tmp_path=tmp_path,
                              matrix_dict=matrix_dict,
                              no_of_nodes=3,
@@ -149,6 +169,11 @@ class TestRunSimulationsParallel:
         "may lead to deadlocks in the child.:DeprecationWarning"
     )
     def test_independent_rng_from_parallel_runs(self, tmp_path):
+        # GIVEN: a configuration file which defines a matrix and leaves
+        #       the other two to be build
+        # WHEN: the model is evolved through 'run_simulations_parallel'
+        # THEN: the randomly generated matrices have a different seed
+        #       for each parallel run
 
         simulate_config_file(
             tmp_path=tmp_path,
@@ -167,6 +192,11 @@ class TestRunSimulationsParallel:
                        for step in first_sim if step in second_sim)
 
     def test_correct_simulation(self, tmp_path, matrix_dict, subtests):
+        # GIVEN: the sample matrices in "matrix_dict"
+        # WHEN: the model is evolved through 'run_simulations_parallel'
+        # THEN: both the first step and the limit solution are correct
+        #       for each run, indipendently to the number of runs in parallel
+
         simulate_config_file(tmp_path=tmp_path,
                              matrix_dict=matrix_dict,
                              no_of_nodes=3, file_name="file.json")
@@ -225,6 +255,11 @@ class TestRunSimulationsParallel:
             )
 
     def test_snapshot_frequency(self, tmp_path, matrix_dict):
+        # GIVEN: the sample matrices in "matrix_dict"
+        # WHEN: the model is evolved through 'run_simulations_parallel'
+        #       with 'snapshot_freq' as an argument
+        # THEN: the simulation's snapshots follow the given frequency
+
         simulate_config_file(tmp_path=tmp_path,
                              matrix_dict=matrix_dict,
                              no_of_nodes=3,
@@ -263,9 +298,3 @@ class TestRunSimulationsParallel:
         with pytest.raises(ValueError,
                            match="Invalid value of number of processes"):
             run_simulations_parallel(num_processes=non_positive_value)
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-        ["-s", "-v",  "--cov=your_package", "--cov-report=term-missing"
-         ]))
