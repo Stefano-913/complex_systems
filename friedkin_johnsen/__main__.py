@@ -1,6 +1,7 @@
 import argparse
 import os.path
 from pathlib import Path
+
 from .handle_config_file import build_config_file, fill_out_config_file
 from .simulation import run_simulations_parallel
 from .output_file import write_output_file
@@ -19,7 +20,7 @@ def parse_args():
                         help="Number of simulations to be executed "
                         "with the given configuration file (default=1).")
 
-    parser.add_argument("--max_steps",
+    parser.add_argument("--max-steps",
                         "-s",
                         type=int,
                         default=10_000,
@@ -34,7 +35,7 @@ def parse_args():
                         help="Tolerance used in the comparison of "
                         "floating-point numbers (default=1e-10).")
 
-    parser.add_argument("--snapshot_freq",
+    parser.add_argument("--snapshot-freq",
                         "-f",
                         type=int,
                         default=None,
