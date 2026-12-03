@@ -1,11 +1,9 @@
-import pytest
-import sys
-import numpy as np
 import re
 
-from ..error_messages import truncate_item_for_error, item_summary_for_error
+import pytest
+import numpy as np
 
-# --------
+from ..error_messages import truncate_item_for_error, item_summary_for_error
 
 
 class TestTruncateItemForError:
@@ -25,11 +23,12 @@ class TestTruncateItemForError:
     def test_return_short_input_as_is(self, input_item, expected_return):
         assert truncate_item_for_error(input_item) == expected_return
 
-    def test_short_input_custom_max_length(self):
-        assert truncate_item_for_error(
-             '0'*10, max_length=20) == ('0'*10)
-        assert truncate_item_for_error(
-             np.array([0 for i in range(5)]), max_length=20) == "[0 0 0 0 0]"
+    def test_short_input_with_custom_max_length(self):
+
+        assert truncate_item_for_error('0'*10, max_length=20) == ('0'*10)
+
+        item = np.array([0 for i in range(5)])
+        assert truncate_item_for_error(item, max_length=20) == "[0 0 0 0 0]"
 
     @pytest.mark.parametrize("input_item, expected_return", [
         ('0'*70, '0'*70),
@@ -42,6 +41,10 @@ class TestTruncateItemForError:
         (np.array([0]*100), f"[{'0 '*16}...{' 0'*16}]")
     ])
     def test_truncate_long_input(self, input_item, expected_return):
+        # GIVEN: the default lenght parameter (70)
+        # WHEN: a longer input is given
+        # THEN: it's truncated accordingly
+
         result = truncate_item_for_error(input_item)
         assert result == expected_return
         assert len(result) <= 70
@@ -64,10 +67,14 @@ class TestTruncateItemForError:
         (456+789j, 9, "(45...9j)"),
         (np.array([0]*100), 10, "[0 ... 0]")
         ])
-    def test_truncate_input_with_max_length(self, input_item,
-                                            max_length, expected_return):
-        assert truncate_item_for_error(
-             input_item, max_length=max_length) == expected_return
+    def test_truncate_input_with_given_max_length(self,
+                                                  input_item,
+                                                  max_length,
+                                                  expected_return):
+
+        truncated_item = truncate_item_for_error(item=input_item,
+                                                 max_length=max_length)
+        assert truncated_item == expected_return
 
     @pytest.mark.parametrize("max_length, error_message_section", [
          ("5", "5 is <class 'str'>"),
@@ -75,8 +82,11 @@ class TestTruncateItemForError:
          (1+2j, "(1+2j) is <class 'complex'>")
          ])
     def test_wrong_max_length_type(self, max_length, error_message_section):
+
+        # re.escape is needed for the complex case
         error_message = re.escape(f"max_length = {error_message_section} "
                                   "instead of an integer.")
+
         with pytest.raises(TypeError, match=error_message):
             truncate_item_for_error(1, max_length=max_length)
 
@@ -88,37 +98,33 @@ class TestTruncateItemForError:
          (np.inf * np.nan),
          (np.nan + 9j)
          ])
-    def test_max_length_not_finite(self, max_length):
-        error_message = ("max_length must be a finite value, "
-                         "not infinite or nan.")
-        with pytest.raises(ValueError, match=error_message):
-            truncate_item_for_error(1, max_length=max_length)
+    def test_raise_if_max_length_not_finite(self, max_length):
 
-# --------
+        with pytest.raises(ValueError, match=("max_length must be a finite "
+                                              "value, not infinite or nan.")):
+            truncate_item_for_error(1, max_length=max_length)
 
 
 class TestItemSummaryForError:
 
-    @pytest.mark.parametrize(
-            "input_item, item_name, expected_return", [
-                (1, "", "(1, <class 'int'>)"),
-                (1, "item", "'item' (1, <class 'int'>)"),
-                (1, "variable", "'variable' (1, <class 'int'>)"),
+    @pytest.mark.parametrize("input_item, item_name, expected_return", [
+        (1, "", "(1, <class 'int'>)"),
+        (1, "item", "'item' (1, <class 'int'>)"),
+        (1, "variable", "'variable' (1, <class 'int'>)"),
 
-                (np.array([0 for i in range(5)]), "",
-                    "([0 0 0 0 0], <class 'numpy.ndarray'>)"),
-                (np.array([0 for i in range(5)]), "array_name",
-                    "'array_name' ([0 0 0 0 0], <class 'numpy.ndarray'>)"),
+        (np.array([0 for i in range(5)]), "",
+         "([0 0 0 0 0], <class 'numpy.ndarray'>)"),
 
-                (np.array([1 for i in range(100)]), "very_long_array",
-                 (f"'very_long_array' ([{'1 '*16}...{' 1'*16}], "
-                  "<class 'numpy.ndarray'>)"))
-                ])
+        (np.array([0 for i in range(5)]), "array_name",
+         "'array_name' ([0 0 0 0 0], <class 'numpy.ndarray'>)"),
+
+        (np.array([1 for i in range(100)]), "very_long_array",
+         (f"'very_long_array' ([{'1 '*16}...{' 1'*16}], "
+          "<class 'numpy.ndarray'>)"))
+        ])
     def test_item_summary_for_error(self,
-                                    input_item, item_name, expected_return):
+                                    input_item,
+                                    item_name,
+                                    expected_return):
+
         assert item_summary_for_error(input_item, item_name) == expected_return
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))
