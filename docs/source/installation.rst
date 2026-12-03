@@ -5,7 +5,7 @@ Installation guide
 
 Python version supported : 3.12 | 3.13 | 3.14
 
-The suggested way to the install the `Friedkin-Johnsen` package is via `pip`:
+The suggested way to install the `Friedkin-Johnsen` package is via `pip`:
 
 .. code-block:: bash
 
@@ -13,8 +13,10 @@ The suggested way to the install the `Friedkin-Johnsen` package is via `pip`:
   cd friedkin_johnsen
   python -m pip install .
 
-For development, it's recommended to use the `--editable` flag instead:
+For development, it's recommended to use the `--editable` flag alogside the
+`dev` requirements instead:
 
 .. code-block:: bash
 
-  python -m pip install --editable .
+  pip install -r requirements_dev.txt
+  python -m pip install --editable
