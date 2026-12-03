@@ -1,8 +1,10 @@
 import os
-import numpy as np
 import random
+
+import numpy as np
 import matplotlib.pyplot as plt
 from scipy.sparse import csr_array, dia_array
+
 from ...opinion_models.de_groot import DeGrootModel
 from ...opinion_models.friedkin_johnsen import FJModel
 from ...build_rng_matrices import (build_adjacency_matrix,
@@ -165,7 +167,6 @@ def fj_model_from_lists(adjacency, prejudice, susceptibility=None):
     # usually FJ is under the degenerate case of
     # susceptibility = [1, 1, ... 1] anyways and this allows
     # for an easier parametrization.
-
     if susceptibility is None:
         susceptibility = [1]*len(prejudice)
 

@@ -1,8 +1,8 @@
 import pytest
 from pytest import fixture
-import sys
 import numpy as np
 from scipy.sparse import csr_array
+
 from ...opinion_models.base_model import OpinionModel
 
 
@@ -112,6 +112,10 @@ class TestOpinionModel:
 
 class TestSimulate:
     def test_simulate(self, model, subtests):
+        # GIVEN: an OpinionModel object
+        # WHEN: its "simulate" method is called
+        # THEN: it doesn't change the matrices saved as class members
+
         model = ModelSimulateTest(max_steps=301)
         steps = 300
         input_matrices = {"W": model.adjacency.copy(),
@@ -142,6 +146,10 @@ class TestSimulate:
                                         max_steps,
                                         is_stopped,
                                         subtests):
+        # GIVEN: an OpinionModel object
+        # WHEN: its "simulate" method is called with 'snapshot_freq'
+        # THEN: the frequency of snapshots is as expected (first, last
+        #       and additional intermediate states with given frequency)
 
         model = ModelSimulateTest(max_steps=max_steps)
         sim = model.simulate(steps=steps, snapshot_freq=snapshot_freq)
@@ -169,6 +177,12 @@ class TestSimulate:
     @pytest.mark.parametrize("steps, max_steps", [(500, 100), (100, 92)])
     @pytest.mark.parametrize("limit_solution", [None, np.array([0.5, 0.5])])
     def test_correct_stop_criteria(self, steps, max_steps, limit_solution):
+        # GIVEN: a mock OpinionModel object that can force the conditions
+        #       that are expected to stop the simulation
+        # WHEN: its "simulate" method is called
+        # THEN: the simulation ends on the same step when the mock_model
+        #       triggers one of either conditions (convergence or reach limit)
+
         model = ModelSimulateTest(max_steps=max_steps,
                                   limit_solution=limit_solution)
         sim = model.simulate(steps=steps)
@@ -179,6 +193,11 @@ class TestSimulate:
                                                 np.array([0.5, 0.5]),
                                                 np.array([0.1, 0.2])])
     def test_sim_saves_last_status_if_stopped(self, limit_solution):
+        # GIVEN: an OpinionModel object
+        # WHEN: its "simulate" method is stopped due to triggering either
+        #       one of the conditions (convergence or reaching of the limit)
+        # THEN: the simulation correctly saves the last state before stopping
+
         limit_solution = np.array([0.5, 0.5])
 
         model = ModelSimulateTest(max_steps=20,
@@ -202,6 +221,14 @@ class TestSimulate:
                                   model_error,
                                   is_sim_stopped,
                                   limit_solution):
+        # GIVEN: a mock OpinionModel object that can simulate numerical
+        #       errors in the states that would trigger the halting of
+        #       the simulation (state X -> X + model_error)
+        # WHEN: its "simulate" method compares floating-point vectors to
+        #       verify the halting conditions using the given tolerance
+        # THEN: the simulation only stops when the tolerance is big
+        #       enough to cover for the model's simulated error
+
         max_steps = 100
         steps = 200
 
@@ -263,8 +290,3 @@ class TestSimulate:
             model.simulate(steps=10,
                            snapshot_freq=None,
                            tolerance=negative_value)
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))

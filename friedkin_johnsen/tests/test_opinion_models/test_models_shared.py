@@ -1,11 +1,11 @@
-import pytest
 import os
+
+import pytest
 import numpy as np
 import matplotlib.pyplot as plt
 import scipy as sp
 
 from ...opinion_models.friedkin_johnsen import FJModel
-
 from .helper_test_funcs import (rng_degroot_model,
                                 rng_fj_model,
                                 degroot_model_from_lists,
@@ -30,6 +30,10 @@ def model_from_lists(request):
 @pytest.mark.parametrize("no_users", [10, 50, 1000])
 @pytest.mark.parametrize("no_of_topics", [1, 5, 10])
 def test_rng_model(rng_model, no_users, no_of_topics, subtests):
+    # GIVEN: a random model and a copy of its input matrices
+    # WHEN: it's simulated
+    # THEN: the final opinions match the limit solution and
+    #       the input matrices are unchanged
 
     model = rng_model(no_users=no_users,
                       no_of_topics=no_of_topics,
@@ -84,6 +88,9 @@ def test_oscillating_model(model_from_lists,
                            prejudice,
                            period,
                            subtests):
+    # GIVEN: an oscillating model
+    # WHEN: the simulation is ran
+    # THEN: there is a periodic recurrence of states
 
     # The simulation is expected to have already stabilized after the
     # 100th cycle and have a period lower than 200 for appreciable results
@@ -145,9 +152,11 @@ def test_speed_of_convergence(rng_model,
                               no_of_topics,
                               save_graphs,
                               subtests):
-
-    # The test compares the theoretical rate of convergence to the rate from
-    # extracted from the simulation (via fit).
+    # GIVEN: a convergent model and its limit solution
+    # WHEN: it is simulated and the the error limit (|x(k) - x*| k->inf)
+    #       is fitted as C * rho^k
+    # THEN  the fitted constants are sensible and it do not exceed the
+    #       theoretical convergence rate with tolerance 1%
 
     # lowering mean node degree to slow down the convergence
     model = rng_model(no_users=no_users,

@@ -1,7 +1,7 @@
 import pytest
 from pytest import fixture
-import sys
 import numpy as np
+
 from .helper_test_funcs import degroot_model_from_lists
 
 
@@ -20,10 +20,13 @@ def model():
 
 class TestSimulateDeGrootModel:
     def test_convergent_without_consensus_model(self, subtests):
+        # GIVEN: a De Groot model that converges without consensus
+        # WHEN: it's made evolve
+        # THEN: it correctly converges without there being consensus
+
         # The graph is weakly connected, as the nodes are divided in two
         # groups (1, 2, 3) and (5, 6, 7) with the 4th node only being
         # influenced and not influencing either of them.
-
         model = degroot_model_from_lists(
 
             adjacency=[[0, 1/2, 1/2, 0, 0, 0, 0],
@@ -61,6 +64,9 @@ class TestSimulateDeGrootModel:
 class TestDeGrootModelEvolveMethod:
 
     def test_correct_evolve(self, model):
+        # GIVEN: the sample matrices in "model"
+        # WHEN: they are made evolve
+        # THEN: the evolution's results are correct
 
         X_step = model._evolve(model.prejudice)
 
@@ -70,6 +76,10 @@ class TestDeGrootModelEvolveMethod:
         assert np.allclose(X_step, np.array([0.75, 0.75, 0.2]))
 
     def test_correct_evolve_multitopic(self):
+        # GIVEN: sample multi-topic adjacency and prejudice matrices
+        # WHEN: they are made evolve
+        # THEN: the evolution's results are correct
+
         model = degroot_model_from_lists(adjacency=[[0, 0.2, 0.5, 0.3],
                                                     [0.2, 0, 0.1, 0.7],
                                                     [0.6, 0.4, 0, 0],
@@ -91,6 +101,12 @@ class TestDeGrootModelEvolveMethod:
                                             [0.55, 0.7, 0.47]]))
 
     def test_correct_evolve_oscillating_multitopic(self, subtests):
+        # GIVEN: matrices that are expected to bring the model in
+        #       an oscillatory solution
+        # WHEN: they are made evolve
+        # THEN: the model's final steps are the two predicted states
+        #       alternating
+
         model = degroot_model_from_lists(adjacency=[[0, 0, 0, 0.5, 0, 0.5],
                                                     [0.5, 0, 0, 0, 0.5, 0],
                                                     [0, 0.5, 0, 0, 0, 0.5],
@@ -151,6 +167,10 @@ class TestDeGrootModelEvolveMethod:
 class TestDeGrootConvergence:
 
     def test_double_one_eigenvalue(self):
+        # GIVEN: a matrix with multiple '1' eigenvalues
+        # THEN: the convergence test, based on the presence
+        #       of eigenvalues equalt to '1', still works
+
         # Eigenvalues are 1, 1 and -2.
         # The matrix is clearly invalid for the model, but the
         # convergence test should work regardless.
@@ -167,9 +187,11 @@ class TestDeGrootConsensus:
         assert model.is_there_consensus()
 
     def test_no_consensus_if_no_convergece(self, monkeypatch):
-        # Oscillating models can satisfy the requirement of
-        # consensus (lambda = 1 is a simple eigenvalue) without
-        # satisfying those of convergence.
+        # GIVEN: matrices that yield an oscillating model
+        # WHEN: the presence of consensus is calculated
+        # THEN: the convergence test is what's stopping the model
+        #       from resulting of having consensus (oscillating
+        #       models are able to satisfy the rest of the criteria)
 
         model = degroot_model_from_lists(adjacency=[[0, 1], [1, 0]],
                                          prejudice=[1, 0])
@@ -190,6 +212,10 @@ class TestDeGrootConsensus:
 class TestDegrootLimitSolution:
 
     def test_evolve_in_fixed_point_already(self, model):
+        # GIVEN: matrices that yield an oscillating model
+        # WHEN: the model reaches its limit solution
+        # THEN: it evolves no further
+
         X = model.calculate_limit_solution()
         assert np.allclose(model._evolve(X), X)
 
@@ -218,11 +244,13 @@ class TestDeGrootModelConvergenceRate:
         assert np.allclose(model.convergence_rate, 0.524, atol=1e-3)
 
     def test_oscillating_model(self):
+        # GIVEN: matrices that yield an oscillating model
+        # THEN: its convergence rate is one (never converges)
+
         model = degroot_model_from_lists(adjacency=[[0, 1, 0],
                                                     [1, 0, 0],
                                                     [0.5, 0.5, 0]],
                                          prejudice=[0, 1, 0.5])
-        # Oscillating, it never converges
         assert np.allclose(model.convergence_rate, 1)
 
     def test_raise_if_outside_bounds(self):
@@ -276,8 +304,3 @@ class TestDeGrootToleranceValidation:
             with pytest.raises(ValueError,
                                match="Invalid value of tolerance"):
                 model.calculate_limit_solution(tol=negative_value)
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))

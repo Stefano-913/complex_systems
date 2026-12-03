@@ -1,17 +1,22 @@
 import pytest
 from pytest import fixture
-import sys
 import numpy as np
 from scipy.sparse import csr_array, dia_array
+
 from ...opinion_models.de_groot import DeGrootModel
 from ...opinion_models.friedkin_johnsen import FJModel
-
 from .helper_test_funcs import fj_model_from_lists
 
 
 class TestSimulateFJModel:
 
     def test_convergent_not_asympt_stable_model(self, subtests, monkeypatch):
+        # GIVEN: matrices that yield a convergent but not asymptotically
+        #       stable model
+        # WHEN: the simulation is ran
+        # THEN: the evolution uses the most complete formula, not the
+        #       simplified one
+
         # Nodes (1, 2, 3, 4) are P-indipendent, nodes (5, 6, 7, 8) are
         # P-dependent (more details in the calculate_limit_solution test).
         model = fj_model_from_lists(
@@ -50,6 +55,10 @@ class TestSimulateFJModel:
                        for opinion in sim.values())
 
     def test_oscillating_model(self, subtests):
+        # GIVEN: matrices that yield an oscillating model
+        # WHEN: the simulation is ran
+        # THEN: the evolution follows the predicted course of
+        #       N alternating states
 
         model = fj_model_from_lists(
             adjacency=[[0, 1, 0, 0, 0, 0, 0, 0],
@@ -111,36 +120,67 @@ class TestFJModelEvolveMethod:
                                    susceptibility=[0.2, 0.4, 0.3])
 
     # ------
+    def test_return_check(self, model, subtests):
+        # WHEN: the model is made to evolve
+        # THEN: the result is in the expected shape and type
 
-    def test_correct_evolve(self, model):
+        X_step = model._evolve(np.array([1, 1, 0.3]))
+
+        with subtests.test(msg="type"):
+            assert isinstance(X_step, np.ndarray)
+
+        with subtests.test(msg="shape"):
+            assert X_step.shape == model.prejudice.shape
+
+    def test_correct_evolve(self, model, subtests):
+        # GIVEN: the sample matrices in "model"
+        # WHEN: the model is made to evolve
+        # THEN: the correct intermediate matrices are computed
+
         A = [[0, 0.1, 0.1], [0.1, 0, 0.3], [0.18, 0.12, 0]]
         B = [0, 0.3, 0.7]
         X_step = model._evolve(np.array([1, 0.2, 0.5]))
 
-        assert isinstance(X_step, np.ndarray)
-        assert X_step.shape == model.prejudice.shape
+        with subtests.test(msg="correct intermediate matrices"):
+            assert np.allclose(A, model._influence_matrix.toarray())
+            assert np.allclose(B, model._prejudice_term)
 
-        assert np.allclose(A, model._influence_matrix.toarray())
-        assert np.allclose(B, model._prejudice_term)
-        assert np.allclose(X_step, np.array([0.07, 0.55, 0.904]))
+        with subtests.test(msg="correct result"):
+            assert np.allclose(X_step, np.array([0.07, 0.55, 0.904]))
 
     def test_zero_susceptibility(self, model):
+        # GIVEN: the matrices in "models" but with susceptibility
+        #       being at minimum
+        # WHEN: the model is made evolve
+        # THEN: it's firmly stuck at "prejudice" value
+
         model.susceptibility = dia_array(np.diag([0, 0, 0]))
 
         assert np.allclose(model._evolve(np.array([1, 0.2, 0.5])),
                            model.prejudice)
 
     def test_full_susceptibility(self, model):
+        # GIVEN: the matrices in "models" but with susceptibility
+        #       being at maximum
+        # WHEN: the model is made evolve
+        # THEN: it evolves similarly to the De Groot model
+
         model.susceptibility = dia_array(np.diag([1, 1, 1]))
 
         assert np.allclose(model._evolve(np.array([1, 0.2, 0.5])),
                            [0.35, 0.625, 0.68])
 
     def test_evolve_in_fixed_point_already(self, model):
+        # WHEN: the model is made evolve from the limit solution
+        # THEN: there is no further evolution
+
         X = model.calculate_limit_solution()
         assert np.allclose(model._evolve(X), X)
 
     def test_correct_caching(self, model):
+        # WHEN: the evolution method is called
+        # THEN: the intermediate matrices are correctly cached
+
         model._evolve(np.array([0, 0, 0]))
         A = model._influence_matrix
         B = model._prejudice_term
@@ -176,6 +216,9 @@ class TestFJModelDependentUsers:
                                     adjacency,
                                     susceptibility,
                                     P_dependency):
+        # GIVEN: an adjacency and a susceptibility matrices
+        # THEN: the model correctly calculates the users' P-dependency
+
         prejudice = np.full((len(susceptibility), ), 0.5)
 
         model = fj_model_from_lists(adjacency=adjacency,
@@ -232,11 +275,18 @@ class TestFJModelLimitSolution:
                            [0.134065, 0.550463, 0.790187])
 
     def test_limit_of_max_stubborness_is_prejudice(self, model):
+        # GIVEN: susceptibility with all values '0'
+        # THEN: the limit_solution coincides with the prejudice
+
         model.susceptibility = dia_array(np.diag([0, 0, 0]))
 
         assert np.allclose(model.calculate_limit_solution(), model.prejudice)
 
     def test_not_sympt_stable(self, not_asympt_stable_model, monkeypatch):
+        # GIVEN: matrices that yield a not asymptotically stable model
+        # WHEN: the limit_solution function is called
+        # THEN: the formula used is the complex one and yields correct results
+
         degroot_submodel = DeGrootModel(adjacency=csr_array([[0, 1, 0],
                                                              [0, 0, 1],
                                                              [1/2, 1/2, 0]]),
@@ -285,6 +335,9 @@ class TestFJModelLimitSolution:
                            np.array(expected_result))
 
     def test_use_simplified_formula(self, model, monkeypatch):
+        # GIVEN: matrices that yield an asymptotically stable model ("model")
+        # WHEN: the limit_solution function is called
+        # THEN: the formula used is the simplified one
 
         # The central part of the more complex formula is
         # invalidated
@@ -326,34 +379,42 @@ class TestFJModelConvergenceRate:
         assert np.allclose(model.convergence_rate, 0.294, atol=1e-3)
 
     def test_when_uniform_susceptibility(self, model):
-        model.susceptibility = dia_array(np.diag([0.75, 0.75, 0.75]))
+        # GIVEN: uniform susceptibility matrix (const*Identity_matrix)
+        # WHEN: convergence rate is calculated
+        # THEN: the result is "const", as adjacency is stochastic and
+        #       hence has highest eigenvalue 1
 
-        # W being stochastic, its highest eigenvalue is 1
-        # -> if lambda is const*I, the highest eigenvalue of lambda*W is const
+        model.susceptibility = dia_array(np.diag([0.75, 0.75, 0.75]))
         assert np.allclose(model.convergence_rate, 0.75)
 
     def test_highest_stubborness(self, model):
-        model.susceptibility = dia_array(np.diag([0, 0, 0]))
+        # GIVEN: susceptibility with all values '0'
+        # WHEN: the convergence rate is calculated
+        # THEN: it's '0', as the model already reached its limit solution
 
-        # No one ever changes their mind, the model reaches x* limit solution
-        # immediately -> already converged, rate is 0
+        model.susceptibility = dia_array(np.diag([0, 0, 0]))
         assert np.allclose(model.convergence_rate, 0)
 
     def test_highest_susceptibility(self, model):
-        model.susceptibility = dia_array(np.diag([1, 1, 1]))
+        # GIVEN: susceptibility with all values '1'
+        # WHEN: the convergence rate is calculated
+        # THEN: it's '1' (even tho this is not the method to test
+        #       for convergence anymore, mathematically should return '1')
 
-        # The model degenerates to De Groot and loses the guarantee
-        # of convergence, this method isn't useful anymore but
-        # mathematically should return 1 anyways
+        model.susceptibility = dia_array(np.diag([1, 1, 1]))
         assert np.allclose(model.convergence_rate, 1)
 
     def test_oscillating_model(self):
+        # GIVEN: matrices that yield an oscillating model
+        # WHEN: the convergence rate is calculated
+        # THEN: it's '1', as the model never converges
+
         model = fj_model_from_lists(adjacency=[[0, 1, 0],
                                                [1, 0, 0],
                                                [0.5, 0.5, 0]],
                                     prejudice=[0, 1, 0.5],
                                     susceptibility=[1, 1, 0.5])
-        # No convergence
+
         assert np.allclose(model.convergence_rate, 1)
 
 
@@ -364,8 +425,3 @@ def test_raise_if_wrong_susceptibility_type(type):
         FJModel(adjacency=csr_array([0, 1], [1, 0]),
                 prejudice=np.array([1, 0.4]),
                 susceptibility=type([0.2, 0.5]))
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main(
-         ["-v", "--cov=your_package", "--cov-report=term-missing"]))
