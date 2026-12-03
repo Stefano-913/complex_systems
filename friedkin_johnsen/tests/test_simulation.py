@@ -7,7 +7,7 @@ from pytest import fixture
 from scipy.sparse import csr_array, dia_array
 
 from ..simulation import run_simulation, run_simulations_parallel
-from .test_matrix_funcs.test_get_matrices import simulate_config_file
+from .helper_config import simulate_config_file
 
 
 class mock_DeGrootModel:
