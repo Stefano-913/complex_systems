@@ -4,9 +4,9 @@ from ..handle_config_file import build_config_file
 
 """ Test helper functions to simulate configuration and matrix files.
 
-    They create in a temporary directory ("tmp_path"), the configuratio
-    file and the matrix files that the functions under test are expected
-    to read.
+    In a temporary directory ("tmp_path"), these functions create the
+    configuration file and the matrix files that the functions under
+    test are expected to read.
 
     Functions
     ---------
@@ -16,9 +16,13 @@ from ..handle_config_file import build_config_file
     save_config
         Save the configuration parameters to a JSON file.
 
+    setup_seeds
+        Setup individual matrix seeds in the configuration file.
+
     simulate_config_file
         Create both the configuration file and the matrix files.
 """
+
 
 def write_matrix_files(matrix_dict, matrices_directory, config_params):
     """ Saves a matrix in a file and points at said file in the
@@ -93,10 +97,49 @@ def save_config(config_params, config_directory, file_name):
         json.dump(config_params_for_json, f)
 
 
+def setup_seeds(seeds_dict, config_params):
+    """ Sets the seed of each matrix in the configuration file.
+
+        If a seed in 'seeds_dict' is None, the corresponding matrix
+        will be skipped and the default value of its seed will be left.
+
+        'config_params' is expected to follow the given structure:
+
+        { ....
+            { "matrices":
+                {<matrix_name>:
+                    {"params":
+                        {"seed": <seed_value, default=None>
+                        }
+                    }
+                }
+            }
+        }
+
+        Parameters
+        ----------
+        seeds_dict : dict[str, int | None]
+            Dictionary that links each matrix name to its seed.
+
+        config_params : dict
+            Configuration dictionary, modified in place.
+
+        Returns
+        -------
+        None
+    """
+    for matrix, seed in seeds_dict.items():
+        if seed is None:
+            continue
+
+        config_params["matrices"][matrix]["params"]["seed"] = seed
+
+
 def simulate_config_file(tmp_path,
                          matrix_dict,
                          no_of_nodes=None,
-                         file_name="matrix_config.json"):
+                         file_name="matrix_config.json",
+                         seeds_dict={}):
 
     """ Create a configuration file and matrix files in tmp_path
         so that they can later be recovered from the functions to test.
@@ -151,6 +194,7 @@ def simulate_config_file(tmp_path,
         config_params["mtx_files_directory"] = matrices_directory
 
         write_matrix_files(matrix_dict, matrices_directory, config_params)
+        setup_seeds(seeds_dict, config_params)
 
         if no_of_nodes is not None:
             config_params["number_of_nodes"] = no_of_nodes
