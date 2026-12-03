@@ -191,6 +191,68 @@ class TestRunSimulationsParallel:
             assert all(not np.allclose(first_sim[step], second_sim[step])
                        for step in first_sim if step in second_sim)
 
+    @pytest.mark.filterwarnings(
+        r"ignore:This process .* is multi-threaded, use of fork.* "
+        "may lead to deadlocks in the child.:DeprecationWarning"
+    )
+    def test_fixed_seed_within_parallel_runs(self, tmp_path):
+        # GIVEN: a configuration file which defines a matrix and leaves
+        #       the other two to be build *with fixed seeds*
+        # WHEN: the model is evolved through 'run_simulations_parallel'
+        # THEN: the randomly generated matrices with fixed seed guarantee
+        #       the reproducibility of the simulation within the same
+        #       function call
+
+        simulate_config_file(
+            tmp_path=tmp_path,
+            matrix_dict={"adjacency": "[[0, 1, 0], [1, 0, 1], [0, 1, 0]]"},
+            no_of_nodes=3,
+            file_name="file.json",
+            seeds_dict={"prejudice": 3, "susceptibility": 2}
+            )
+
+        config_directory = tmp_path / "file"
+        simulations = run_simulations_parallel(no_simulations=5,
+                                               config_file="file.json",
+                                               directory=config_directory)
+
+        for first_sim, second_sim in combinations(simulations, 2):
+            assert all(np.allclose(first_sim[step], second_sim[step])
+                       for step in first_sim if step in second_sim)
+
+    @pytest.mark.filterwarnings(
+        r"ignore:This process .* is multi-threaded, use of fork.* "
+        "may lead to deadlocks in the child.:DeprecationWarning"
+    )
+    def test_fixed_seed_is_reproducible_across_parallel_calls(self, tmp_path):
+        # GIVEN: a configuration file which defines a matrix and leaves
+        #       the other two to be build *with fixed seeds*
+        # WHEN: the model is evolved through 'run_simulations_parallel'
+        #       in two distinct calls
+        # THEN: the randomly generated matrices with fixed seed guarantee
+        #       the reproducibility of the simulation across different calls
+
+        simulate_config_file(
+            tmp_path=tmp_path,
+            matrix_dict={"adjacency": "[[0, 1, 0], [1, 0, 1], [0, 1, 0]]"},
+            no_of_nodes=3,
+            file_name="file.json",
+            seeds_dict={"prejudice": 3, "susceptibility": 2}
+            )
+
+        config_directory = tmp_path / "file"
+        first_call = run_simulations_parallel(no_simulations=5,
+                                              config_file="file.json",
+                                              directory=config_directory)
+        second_call = run_simulations_parallel(no_simulations=5,
+                                               config_file="file.json",
+                                               directory=config_directory)
+
+        for first_sim, second_sim in zip(first_call, second_call):
+            assert first_sim.keys() == second_sim.keys()
+            assert all(np.allclose(first_sim[step], second_sim[step])
+                       for step in first_sim)
+
     def test_correct_simulation(self, tmp_path, matrix_dict, subtests):
         # GIVEN: the sample matrices in "matrix_dict"
         # WHEN: the model is evolved through 'run_simulations_parallel'
