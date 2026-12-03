@@ -1,6 +1,6 @@
 -r requirements.txt
 
 flake8
-matplotlib>=3.0.0
-pytest>=8.0.0
+matplotlib>=3.10.8
+pytest>=8.4.0
 pytest-cov

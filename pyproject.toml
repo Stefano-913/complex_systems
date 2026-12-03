@@ -30,7 +30,7 @@ classifiers = [
   'Programming Language :: Python :: Implementation :: PyPy'
 ]
 dependencies = [
-    "networkx>=3.6.0",
+    "networkx>=3.0.0",
     "numpy>=2.4",
     "pathos>=0.3.5",
     "scipy>=1.18.0",
@@ -42,9 +42,9 @@ friedkin-johnsen = "friedkin_johnsen.__main__:main"
 [project.optional-dependencies]
 dev = [
   'flake8',
-  'pytest>=8.0.0',
+  'pytest>=8.4.0',
   "pytest-cov",
-  "matplotlib>=3.0.0",
+  "matplotlib>=3.10.8",
 ]
 
 [project.urls]
