@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 import numpy as np
@@ -59,7 +60,7 @@ class TestFileLoading:
         fn = tmp_path_factory.mktemp("data") / "matrix"
         fn.write_text("")
         with pytest.raises(ValueError,
-                           match=f"{fn} is empty."):
+                           match=re.escape(f"{fn} is empty.")):
             never_exec_func(fn.name, relative_path=str(fn.parent))
 
     def test_raise_if_empty_array(self, tmp_path_factory):
@@ -75,7 +76,7 @@ class TestFileLoading:
         fn = tmp_path_factory.mktemp("data") / "matrix"
         fn.write_text("content that translates to an empty array")
         with pytest.raises(ValueError,
-                           match=f"{fn} contains no data."):
+                           match=re.escape(f"{fn} contains no data.")):
             empty_array(fn.name, relative_path=str(fn.parent))
 
     def test_value_error_gets_caught(self, tmp_path):
@@ -290,7 +291,7 @@ class TestMatrixFromCSV:
         fn = tmp_path_factory.mktemp("data") / "exists.csv"
 
         with pytest.raises(FileNotFoundError,
-                           match="wrong_dir/exists.csv does not exist."):
+                           match=r"wrong_dir.*exists.csv does not exist."):
             load_matrix_from_csv(fn.name, relative_path="wrong_dir")
 
     def test_empty_csv_file(self, tmp_path):
@@ -494,7 +495,7 @@ class TestMatrixFromJSON:
 
         fn = tmp_path_factory.mktemp("data") / "exists.json"
         with pytest.raises(FileNotFoundError,
-                           match="wrong_dir/exists.json does not exist."):
+                           match="wrong_dir.*exists.json does not exist."):
             load_matrix_from_json(fn.name, relative_path="wrong_dir")
 
     def test_raise_if_empty_json_file(self, tmp_path):
