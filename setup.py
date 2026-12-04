@@ -30,6 +30,7 @@ setup(
   packages=[
     MODULE_NAME,
     f"{MODULE_NAME}.opinion_models",
+    f"{MODULE_NAME}.matrix_funcs",
   ],
   package_data={
     MODULE_NAME: [],
