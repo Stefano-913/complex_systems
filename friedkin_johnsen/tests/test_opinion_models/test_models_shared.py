@@ -1,4 +1,5 @@
 import os
+import sys
 
 import pytest
 import numpy as np
@@ -121,7 +122,10 @@ def test_oscillating_model(model_from_lists,
         assert all(np.all((opinion >= 0) & (opinion <= 1))
                    for opinion in sim.values())
 
-
+# https://github.com/actions/setup-python/issues/1102
+@pytest.mark.skipif(sys.platform.startswith("win"),
+                    reason="Inconsistencies with Tcl on Windows CI for"
+                    "Python 3.12.")
 @pytest.mark.filterwarnings(r"ignore:Gtk.* is deprecated:DeprecationWarning")
 @pytest.mark.filterwarnings(r"ignore:GLib.* is deprecated:DeprecationWarning")
 @pytest.mark.parametrize("no_users", [50, 100, 200, 500])
@@ -143,7 +147,10 @@ def test_graph_opinion_evolution(rng_model, no_users):
     sim = model.simulate(steps=steps, snapshot_freq=1, tolerance=1e-2)
     plot_opinions(model, sim)
 
-
+# The graphs will not be made on Windows CI even with "save_graphs" flagged
+# as True due to known inconsistencies with Tcl (used by Matplotlib)
+# on Windows for Python 3.12.
+# https://github.com/actions/setup-python/issues/1102
 @pytest.mark.parametrize("save_graphs", [True])
 @pytest.mark.parametrize("no_users", [500, 1000, 2000])
 @pytest.mark.parametrize("no_of_topics", [1, 2, 4])
@@ -155,7 +162,7 @@ def test_speed_of_convergence(rng_model,
     # GIVEN: a convergent model and its limit solution
     # WHEN: it is simulated and the the error limit (|x(k) - x*| k->inf)
     #       is fitted as C * rho^k
-    # THEN  the fitted constants are sensible and it do not exceed the
+    # THEN  the fitted constants are sensible and do not exceed the
     #       theoretical convergence rate with tolerance 1%
 
     # lowering mean node degree to slow down the convergence
@@ -211,7 +218,7 @@ def test_speed_of_convergence(rng_model,
         assert (rho_fit < model.convergence_rate or
                 np.isclose(rho_fit, model.convergence_rate, rtol=1e-2))
 
-    if save_graphs:
+    if save_graphs and (not sys.platform.startswith("win")):
         fig, ax = plt.subplots()
 
         ax.semilogy(k_param, errors, 'o', label='Observed error', markersize=6)
