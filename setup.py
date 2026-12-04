@@ -36,11 +36,12 @@ setup(
     MODULE_NAME: [],
   },
   include_package_data=True,
-  platforms=['Linux'],
+  platforms=['Linux', 'Windows'],
   classifiers=[
     'Natural Language :: English',
     'Operating System :: POSIX',
     'Operating System :: POSIX :: Linux',
+    'Operating System :: Microsoft :: Windows',
     'Programming Language :: Python',
     'Programming Language :: Python :: 3',
     'Programming Language :: Python :: 3.12',
