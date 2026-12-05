@@ -1,5 +1,3 @@
-import json
-
 from scipy.sparse import csr_array, dia_array
 import pytest
 import numpy as np
