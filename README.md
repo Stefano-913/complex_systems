@@ -121,6 +121,125 @@ For development, it's recommended to use the `--editable` flag alogside the
   python -m pip install --editable
 ```
 
+## Usage
+After installation, the module can be simply called from CLI by its name, _friedkin_johnsen_.
+
+There are many flags that the program can be launched with, that can be largely grouped by scope:
+- settings for the number of simulations and workers;
+- settings for the simulation(s) in and of themselves;
+- file handling, that include the configuration file that will be explained more in depth [here].
+
+```
+usage: friedkin-johnsen [-h] [--no-simulations NO_SIMULATIONS] [--no-workers NO_WORKERS]
+                        [--max-steps MAX_STEPS] [--tolerance TOLERANCE]
+                        [--snapshot-freq SNAPSHOT_FREQ] [--config-file CONFIG_FILE]
+                        [--config-dir CONFIG_DIR] [--reset-config] [--output-file OUTPUT_FILE]
+                        [--output-dir OUTPUT_DIR]
+
+Simulation of a Friedkin-Johnsen opinion model.
+
+options:
+  -h, --help            show this help message and exit
+  --no-simulations, -n NO_SIMULATIONS
+                        Number of simulations to be executed with the given configuration file
+                        (default=1).
+  --no-workers, -w NO_WORKERS
+                        The number of worker threads to use for parallel computation (default=4).  
+
+  --max-steps, -s MAX_STEPS
+                        Maximum number of cycles before the simulation is stopped regardless of
+                        convergence (default=10_000).
+  --tolerance, -tol TOLERANCE
+                        Tolerance used in the comparison of floating-point numbers (default=1e-10).
+  --snapshot-freq, -f SNAPSHOT_FREQ
+                        Number of iterations between consecutive 'extra' snapshots other than the
+                        first (k=0) and the last reached (k=steps, if not interrupted).Default entails
+                        no extra snapshots.  
+
+  --config-file, -c CONFIG_FILE
+                        Custom name of the configuration file (default='matrix_config.json').
+  --config-dir, -cd CONFIG_DIR
+                        Directory where the configuration file is located/created. The directory will
+                        be created if it didn't exist beforehand (default is current directory).
+  --reset-config, -rc   Add this flag to reset the preexisting configuration file to the default values.
+  --output-file, -o OUTPUT_FILE
+                        Custom name for the simulation(s) output file
+                        (default='simulation_result.json').
+  --output-dir, -od OUTPUT_DIR
+                        Directory where the file containing the output of the simulation(s) will be
+                        located/created. The directory will be created if it didn't exist beforehand
+                        (default is current directory).
+```
+
+While many of the flags can be deemed self-explanatory, there are a few worth diving deeper into, namely:
+tolerance, snapshot-freq, config-file.
+
+#### Tolerance:  
+"Tolerance" is mainly used for the comparison of floating point values in numerous points of the program.  
+The most significant impact would be during the convergence check, where a comparison between the current simulation state and another floating-point vector is executed (be said vector the limit solution or the following step): an higher tolerance would simply make the simulation end sooner as the convergence criterion would be more easily satisfied.  
+This aspect again is largely inconsequential for oscillating models.
+
+> **NOTE**: "Tolerance" is also used in the comparison between the susceptibility matrix's values and "1" to assess whether or not to use the Friedkin-Johnsen model or switch to De Groot: in case of susceptibility values exceptionally close to "1" or extremely lask tolerance, one could inadvertedly run a De Groot simulation.
+
+#### Snapshot frequency
+This variable was already briefly introduced in an example [here] and it simply dictates the frequency at which the user wishes to save intermediate steps of the simulation.  
+The first and last step will always be saved in the output file, so this input just dictates the number of snapshots taken throughout the simulation instead.
+
+#### Configuration file
+The configuration file is the primary tool that handles which matrices are actually loaded into the model.  
+As previously mentioned, every matrix can be either loaded from a file or randomly generated: user provided matrices are always given priority, as rng  ones are meant to act as filler for missing pieces and hence prioritize seamless integration.  
+For this reason, entries such as "number_of_nodes" aren't to be seen as descriptive of the actual output model; but rather as backup inputs in case the user didn't provide any matrix to deduce that information from.
+
+The file is conceptually composed of two sections: a universal one (applied to all matrices) and a matrix-specific one.  
+The universal section is constituted of:
+- "number of nodes": is the number of agents used in the matrix generation without any user-provided one to act as reference (cited above as **n**);
+- "mtx_files_directory" is the directory where the matrix files are located (assuming they are together). Relative paths are also accepted and they are resolved against the "config-dir" input path (current working directory by default).
+
+In the individual section, every matrix has the "file_name" entry, which is in fact the file where the matrix is looked for (accepted file formats are either .csv or .json, more [here]).  
+If "file_name" is a relative path, it is resolved against "mtx_files_directory" if present, otherwise against "config-dir".
+
+Every entry in the "params" section is used only and only if that matrix is randomly generated and otherwise disregarded. Among these, the most noteworthy entry is the seed, which can be defined for each individual matrix (the default "null" seed generates a different matrix every simulation).
+
+```python
+{
+  "mtx_files_directory": null,
+  "number_of_nodes": 1000,
+  "matrices": {
+    "adjacency": {
+      "file_name": null,
+      "params": {
+        "mean_node_degree": 6,
+        "prob_rewire_edge": 0.1,
+        "weights_variability": 0.5,
+        "min_edge_weight": 0.01,
+        "tries": 100,
+        "seed": null
+      }
+    },
+    "prejudice": {
+      "file_name": null,
+      "params": {
+        "no_of_topics": 1,
+        "mean_prejudice": 0.5,
+        "std_prejudice": 0.25,
+        "seed": null
+      }
+    },
+    "susceptibility": {
+      "file_name": null,
+      "params": {
+        "mean_susceptibility": 0.5,
+        "std_susceptibility": 0.25,
+        "seed": null
+      }
+    }
+  }
+}
+```
+For further details about the "param" arguments in the matrix-specific sections, the user is recommended to check the documentation of the [rng builders].
+
+> **WARNING**: It's highly unadvised to set the same seed between prejudice and susceptibility matrices, as they share sampling technique and it would result in every node having a prejudice value identical to its susceptibility.
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first
