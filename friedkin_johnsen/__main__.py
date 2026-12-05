@@ -60,7 +60,7 @@ def parse_args():
 
     parser.add_argument("--config-dir",
                         "-cd",
-                        type=str,
+                        type=Path,
                         default=Path.cwd(),
                         help="Directory where the configuration file is "
                         "located/created.\nThe directory will be created if "
@@ -82,7 +82,7 @@ def parse_args():
 
     parser.add_argument("--output-dir",
                         "-od",
-                        type=str,
+                        type=Path,
                         default=Path.cwd(),
                         help="Directory where the file containing the output "
                         "of the simulation(s) will be located/created."
