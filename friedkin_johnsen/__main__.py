@@ -20,6 +20,13 @@ def parse_args():
                         help="Number of simulations to be executed "
                         "with the given configuration file (default=1).")
 
+    parser.add_argument("--no-workers",
+                        "-w",
+                        type=int,
+                        default=4,
+                        help="The number of worker threads to use for "
+                        "parallel computation (default=4).")
+
     parser.add_argument("--max-steps",
                         "-s",
                         type=int,
@@ -51,12 +58,6 @@ def parse_args():
                         help="Custom name of the configuration file "
                         "(default='matrix_config.json').")
 
-    parser.add_argument("--reset-config",
-                        "-rc",
-                        action="store_true",
-                        help="Add this flag to reset the preexisting "
-                        "configuration file to the default values.")
-
     parser.add_argument("--config-dir",
                         "-cd",
                         type=str,
@@ -66,14 +67,11 @@ def parse_args():
                         "it didn't exist beforehand (default is current "
                         "directory).")
 
-    parser.add_argument("--output-dir",
-                        "-od",
-                        type=str,
-                        default=Path.cwd(),
-                        help="Directory where the file containing the output "
-                        "of the simulation(s) will be located/created."
-                        "\nThe directory will be created if it didn't exist "
-                        "beforehand (default is current directory).")
+    parser.add_argument("--reset-config",
+                        "-rc",
+                        action="store_true",
+                        help="Add this flag to reset the preexisting "
+                        "configuration file to the default values.")
 
     parser.add_argument("--output-file",
                         "-o",
@@ -82,12 +80,14 @@ def parse_args():
                         help="Custom name for the simulation(s) output "
                         "file (default='simulation_result.json').")
 
-    parser.add_argument("--no-workers",
-                        "-w",
-                        type=int,
-                        default=4,
-                        help="The number of worker threads to use for "
-                        "parallel computation (default=4).")
+    parser.add_argument("--output-dir",
+                        "-od",
+                        type=str,
+                        default=Path.cwd(),
+                        help="Directory where the file containing the output "
+                        "of the simulation(s) will be located/created."
+                        "\nThe directory will be created if it didn't exist "
+                        "beforehand (default is current directory).")
 
     return parser
 
