@@ -5,6 +5,23 @@
 opinion models (De Groot, Friedkin-Johnsen) and applies it to a given set of
 matrices.
 
+### The models
+
+Given a set of **n** agents (sometimes called "users"), their opinions are represented by a floating number in a [0, 1] interval and each agent's opinion evolves according to the ones of its neighbours.  
+Multiple topics can be analyzed simultaneously; so the vector that represents each one of a single user's opinions has **1**x**k** shape, with **k** number of topics kept track of.  
+The state of the system (the entirety of all users' opinions) would hence be described by a **n**x**k** matrix.
+
+The relationships between users, instead, are defined by an adjacency **n**x**n** matrix, which is required to be stochastic and have non-negative entries.
+
+Turning to the models at hand:  
+in a De Groot model, the evolution of an agent's opinion is simply the weighted averaging of its neighbours';  
+while a Friedkin-Johnsen model considers another matrix in the system evolution: a susceptibility diagonal matrix, that determines the tendency of an agent to stick to its original opinion (or "prejudice").
+
+The Friedkin-Johnsen model can degenerate in a De Groot model if its susceptibility matrix's diagonal is comprised exclusively of "1" values and the choice between either models is automatic based on the susceptibility matrix provided.
+More details about the models can be found here [docs].
+
+---
+
 ## Requirements
 Python version supported : 3.12 | 3.13 | 3.14  
 
